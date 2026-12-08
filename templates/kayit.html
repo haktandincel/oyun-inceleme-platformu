@@ -1,4 +1,15 @@
 
+{% with mesajlar = get_flashed_messages(with_categories=true) %}
+    {% for kategori, mesaj in mesajlar %}
+        <div class="mesaj {{ kategori }}">
+            {{ mesaj }}
+        </div>
+    {% endfor %}
+{% endwith %}
+
+
+
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
