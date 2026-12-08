@@ -79,3 +79,22 @@ button:hover {
     font-weight: bold;
         text-decoration: none;
 }
+
+
+.mesaj {
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 7px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.error {
+    background: #f8d7da;
+    color: #721c24;
+}
