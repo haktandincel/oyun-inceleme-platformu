@@ -1,5 +1,5 @@
 
-from flask import Flask, render_template, request, redirect, url_for, flash
+from flask import Flask, render_template, request, redirect, session, url_for, flash
 
 from db import tablo_olustur
 from logic import kayit_isle
@@ -15,7 +15,50 @@ tablo_olustur()
 
 @app.get("/")
 def ana_sayfa():
-    return render_template("kayit.html")
+    arama_sorgusu = request.args.get("q", "").strip()
+    aktif_kategori_slug = request.args.get("kategori", "").strip()
+    sirala = request.args.get("sirala", "populer").strip()
+    if sirala not in ("populer", "puan", "yeni"):
+        sirala = "populer"
+
+    hata_mesaji = None
+    kategori_raflari = []
+    secili_kategori = None
+    secili_oyunlar = []
+
+    try:
+        if arama_sorgusu:
+            secili_oyunlar = search_games_formatted(arama_sorgusu, limit=24)
+        elif aktif_kategori_slug:
+            secili_kategori, secili_oyunlar = get_category_games(
+                aktif_kategori_slug,
+                sort_by=sirala,
+                limit=24,
+            )
+            if secili_kategori is None:
+                hata_mesaji = "Seçilen kategori bulunamadı."
+                kategori_raflari = get_home_categories(limit_per_category=10)
+                aktif_kategori_slug = ""
+        else:
+            kategori_raflari = get_home_categories(limit_per_category=10)
+    except Exception:
+        hata_mesaji = (
+            "Daha Sonra Tekrar Dene. "
+            
+        )
+
+    return render_template(
+        "ana_sayfa.html",
+        kategoriler=KATEGORILER,
+        kategori_raflari=kategori_raflari,
+        aktif_kategori=aktif_kategori_slug,
+        secili_kategori=secili_kategori,
+        secili_oyunlar=secili_oyunlar,
+        arama_sorgusu=arama_sorgusu,
+        sirala=sirala,
+        hata_mesaji=hata_mesaji,
+        kullanici_adi=session.get("kullanici_adi"),
+    )
 
 
 @app.route("/kayit", methods=["GET", "POST"])
@@ -40,7 +83,8 @@ def kayit():
         flash(mesaj, "success" if basarili else "error")
 
         if basarili:
-            return redirect(url_for("kayit"))
+            session["kullanici_adi"] = kullanici_adi
+            return redirect(url_for("ana_sayfa"))
 
     return render_template("kayit.html")
 
