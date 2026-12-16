@@ -1,0 +1,347 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #0e1217;
+    color: #f1f5f9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Arka plan akan oyun afişleri */
+.oyun-arkaplan {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.seritler {
+    position: absolute;
+    inset: -20px 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    opacity: 0.62;
+}
+
+.oyun-serit {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+}
+
+.oyun-serit.sola {
+    animation: solaKaydir 85s linear infinite;
+}
+
+.oyun-serit.saga {
+    animation: sagaKaydir 95s linear infinite;
+    .oyun-serit:nth-child(1) { animation-duration: 85s; }
+.oyun-serit:nth-child(2) { animation-duration: 95s; }
+.oyun-serit:nth-child(3) { animation-duration: 90s; }
+.oyun-serit:nth-child(4) { animation-duration: 100s; }
+}
+
+@keyframes solaKaydir {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+@keyframes sagaKaydir {
+    from {
+        transform: translateX(-50%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+.serit-grup {
+    display: flex;
+    gap: 16px;
+    padding-right: 16px;
+    flex-shrink: 0;
+}
+
+.oyun-poster {
+    width: 175px;
+    height: 255px;
+    object-fit: cover;
+    border-radius: 12px;
+    background-color: #161c24;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    user-select: none;
+}
+
+/* Kartın okunabilir kalması için yumuşak koyu perde */
+.arka-plan-perde {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        circle at center,
+        rgba(14, 18, 23, 0.72) 0%,
+        rgba(14, 18, 23, 0.46) 55%,
+        rgba(14, 18, 23, 0.78) 100%
+    );
+}
+
+/* Üst menü (Navbar) */
+.ust-bar {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    background-color: rgba(20, 25, 32, 0.86);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ust-bar-icerik {
+    max-width: 1200px;
+    margin: 0 auto;
+    height: 64px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.nav-sag {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.nav-link {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: color 0.15s ease;
+}
+
+.nav-link:hover,
+.nav-link.aktif {
+    color: #ffffff;
+}
+
+.nav-kayit-btn {
+    background-color: #22d452;
+    color: #08120a;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+}
+
+.nav-kayit-btn:hover {
+    background-color: #1ec049;
+}
+
+/* Orta alan ve giriş kartı */
+.sayfa-ortasi {
+    position: relative;
+    z-index: 5;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+}
+
+.giris-karti {
+    width: 100%;
+    max-width: 410px;
+    background-color: rgba(22, 28, 36, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    padding: 34px 30px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.kart-baslik {
+    margin-bottom: 24px;
+}
+
+.kart-baslik h1 {
+    font-size: 23px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 6px;
+}
+
+.kart-baslik p {
+    font-size: 13.5px;
+    color: #8b949e;
+    line-height: 1.5;
+}
+
+/* Flash mesajları */
+.mesaj {
+    padding: 11px 14px;
+    margin-bottom: 18px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+
+.mesaj.success {
+    background-color: rgba(34, 212, 82, 0.14);
+    border-color: rgba(34, 212, 82, 0.35);
+    color: #4ade80;
+}
+
+.mesaj.error {
+    background-color: rgba(248, 81, 73, 0.14);
+    border-color: rgba(248, 81, 73, 0.35);
+    color: #f87171;
+}
+
+/* Form elemanları */
+.alan-grubu {
+    margin-bottom: 18px;
+}
+
+.alan-grubu label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 7px;
+}
+
+.alan-grubu input {
+    width: 100%;
+    padding: 12px 14px;
+    background-color: #1c232d;
+    border: 1px solid #2d3746;
+    border-radius: 9px;
+    color: #f8fafc;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.alan-grubu input::placeholder {
+    color: #6e7681;
+}
+
+.alan-grubu input:focus {
+    border-color: #22d452;
+    box-shadow: 0 0 0 3px rgba(34, 212, 82, 0.16);
+}
+
+.alan-grubu input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #1c232d inset;
+    -webkit-text-fill-color: #f8fafc;
+}
+
+/* Şifre alanı ve göz ikonu */
+.sifre-sarici {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.sifre-sarici input {
+    padding-right: 42px;
+}
+
+.sifre-toggle {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #6e7681;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    transition: color 0.15s ease;
+}
+
+.sifre-toggle:hover,
+.sifre-toggle.aktif {
+    color: #22d452;
+}
+
+/* Ana buton */
+.giris-butonu {
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px;
+    background-color: #22d452;
+    color: #08120a;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.giris-butonu:hover {
+    background-color: #1ec049;
+}
+
+.giris-butonu:active {
+    transform: scale(0.99);
+}
+
+/* Alt yönlendirme */
+.kart-alt {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #222933;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    color: #8b949e;
+}
+
+.kart-alt a {
+    color: #4ea1ff;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.kart-alt a:hover {
+    color: #79b8ff;
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .giris-karti {
+        padding: 26px 20px;
+    }
+
+    .oyun-poster {
+        width: 130px;
+        height: 190px;
+    }
+}
