@@ -15,7 +15,7 @@ tablo_olustur()
 
 @app.get("/")
 def ana_sayfa():
-    return "Oyun İnceleme Platformuna Hoş Geldiniz!"
+    return render_template("kayit.html")
 
 
 @app.route("/kayit", methods=["GET", "POST"])

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% macro oyun_karti(oyun) %}
+<article class="oyun-kart">
+    <div class="kapak-cerceve">
+        {% if oyun.cover_url %}
+            <img
+                src="{{ oyun.cover_url }}"
+                alt="{{ oyun.name }} kapağı"
+                loading="lazy"
+                decoding="async"
+            >
+        {% else %}
+            <div class="kapak-yok">
+                <span>{{ oyun.name }}</span>
+            </div>
+        {% endif %}
+
+        {% if oyun.star_score is not none %}
+            <span class="puan-rozeti" title="IGDB Puanı: {{ oyun.percent_score }}/100">
+                ★ {{ oyun.star_score }}
+            </span>
+        {% endif %}
+
+        {% if oyun.genres or oyun.platforms %}
+            <div class="kart-hover">
+                {% if oyun.genres %}
+                    <span class="hover-tur">{{ oyun.genres[:2]|join(" · ") }}</span>
+                {% endif %}
+                {% if oyun.platforms %}
+                    <span class="hover-platform">{{ oyun.platforms[:3]|join(" • ") }}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="kart-bilgi">
+        <h3 class="kart-baslik" title="{{ oyun.name }}">{{ oyun.name }}</h3>
+        <div class="kart-alt">
+            <span>{{ oyun.year or "—" }}</span>
+            {% if oyun.genres %}
+                <span class="nokta-ayirici">•</span>
+                <span class="kart-tur">{{ oyun.genres[0] }}</span>
+            {% endif %}
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% block title %}
+    {% if arama_sorgusu %}
+        "{{ arama_sorgusu }}" Arama Sonuçları — Oyun İnceleme Platformu
+    {% elif secili_kategori %}
+        {{ secili_kategori.ad }} Oyunları — Oyun İnceleme Platformu
+    {% else %}
+        Kategorilere Göre Oyunlar — Oyun İnceleme Platformu
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="container icerik-sarici">
+        {% if hata_mesaji %}
+            <div class="uyari-kutusu">
+                <strong>Bir sorun oluştu:</strong> {{ hata_mesaji }}
+            </div>
+        {% endif %}
+
+        {% if arama_sorgusu %}
+            <section class="liste-bolumu">
+                <div class="bolum-baslik">
+                    <div>
+                        <h2>"{{ arama_sorgusu }}" için arama sonuçları</h2>
+                        <p class="bolum-alt">{{ secili_oyunlar|length }} oyun bulundu</p>
+                    </div>
+                    <a href="{{ url_for('ana_sayfa') }}" class="tumunu-gor">← Tüm Kategoriler</a>
+                </div>
+
+                {% if secili_oyunlar %}
+                    <div class="oyun-grid">
+                        {% for oyun in secili_oyunlar %}
+                            {{ oyun_karti(oyun) }}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="bos-durum">
+                        <p>"{{ arama_sorgusu }}" ile eşleşen bir oyun bulunamadı.</p>
+                        <a href="{{ url_for('ana_sayfa') }}" class="btn-ikincil">Kategorilere Dön</a>
+                    </div>
+                {% endif %}
+            </section>
+
+        {% elif secili_kategori %}
+            <section class="liste-bolumu">
+                <div class="bolum-baslik kategori-detay-baslik">
+                    <div>
+                        <a href="{{ url_for('ana_sayfa') }}" class="geri-link">← Tüm Kategoriler</a>
+                        <h2>{{ secili_kategori.ad }}</h2>
+                        <p class="bolum-alt">{{ secili_kategori.aciklama }}</p>
+                    </div>
+
+                    <div class="sirala-cubugu" aria-label="Sıralama">
+                        <a
+                            href="{{ url_for('ana_sayfa', kategori=aktif_kategori, sirala='populer') }}"
+                            class="sirala-hap {% if sirala == 'populer' %}aktif{% endif %}"
+                        >Popüler</a>
+                        <a
+                            href="{{ url_for('ana_sayfa', kategori=aktif_kategori, sirala='puan') }}"
+                            class="sirala-hap {% if sirala == 'puan' %}aktif{% endif %}"
+                        >En Yüksek Puan</a>
+                        <a
+                            href="{{ url_for('ana_sayfa', kategori=aktif_kategori, sirala='yeni') }}"
+                            class="sirala-hap {% if sirala == 'yeni' %}aktif{% endif %}"
+                        >En Yeni</a>
+                    </div>
+                </div>
+
+                {% if secili_oyunlar %}
+                    <div class="oyun-grid">
+                        {% for oyun in secili_oyunlar %}
+                            {{ oyun_karti(oyun) }}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="bos-durum">
+                        <p>Bu kategoride gösterilecek oyun bulunamadı.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+        {% else %}
+            {% for raf in kategori_raflari %}
+                <section class="kategori-rafi">
+                    <div class="bolum-baslik">
+                        <div>
+                            <h2>{{ raf.ad }}</h2>
+                            <p class="bolum-alt">{{ raf.aciklama }}</p>
+                        </div>
+                        <div class="raf-kontrolleri">
+                            <div class="kaydirma-butonlari">
+                                <button type="button" class="kaydir-btn" data-yon="-1" aria-label="{{ raf.ad }} sola kaydır">‹</button>
+                                <button type="button" class="kaydir-btn" data-yon="1" aria-label="{{ raf.ad }} sağa kaydır">›</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if raf.oyunlar %}
+                        <div class="oyun-rafi" tabindex="0">
+                            {% for oyun in raf.oyunlar %}
+                                {{ oyun_karti(oyun) }}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="bos-durum">
+                            <p>Bu kategoride henüz oyun listelenemedi.</p>
+                        </div>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll(".kategori-rafi").forEach((rafBolumu) => {
+    const raf = rafBolumu.querySelector(".oyun-rafi");
+    const butonlar = rafBolumu.querySelectorAll(".kaydir-btn");
+    if (!raf) return;
+
+    butonlar.forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const yon = Number(btn.dataset.yon || 1);
+            const adim = Math.max(raf.clientWidth * 0.78, 320);
+            raf.scrollBy({ left: yon * adim, behavior: "smooth" });
+        });
+    });
+});
+</script>
+{% endblock %}
