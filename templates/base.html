@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Oyun İnceleme Platformu{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <header class="navbar">
+        <div class="container navbar-ic">
+            <a href="{{ url_for('ana_sayfa') }}" class="nav-link ana-link">Ana Sayfa</a>
+
+            <form action="{{ url_for('ana_sayfa') }}" method="get" class="arama-formu" role="search">
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ arama_sorgusu|default('') }}"
+                    placeholder="Oyun ara... (ör. Elden Ring, Witcher)"
+                    aria-label="Oyun ara"
+                >
+                <button type="submit" aria-label="Ara">Ara</button>
+            </form>
+
+            <nav class="nav-linkler" aria-label="Ana Menü">
+                {% if kullanici_adi|default(None) %}
+                    <span class="kullanici-rozet">@{{ kullanici_adi }}</span>
+                {% else %}
+                    <a href="/giris" class="nav-link">Giriş Yap</a>
+                    <a href="{{ url_for('kayit') }}" class="nav-cta">Kayıt Ol</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="ana-icerik">
+        {% with mesajlar = get_flashed_messages(with_categories=true) %}
+            {% if mesajlar %}
+                <div class="container flash-alani">
+                    {% for kategori, mesaj in mesajlar %}
+                        <div class="flash-mesaj {{ kategori }}">{{ mesaj }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="alt-bilgi">
+        <div class="container alt-bilgi-ic">
+            <span class="alt-telif">Oyun İnceleme Platformu</span>
+            <span class="alt-kaynak">Oyun verileri IGDB üzerinden sağlanmaktadır.</span>
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

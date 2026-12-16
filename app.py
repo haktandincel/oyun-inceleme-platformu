@@ -12,9 +12,7 @@ tablo_olustur()
 
 @app.get("/")
 def ana_sayfa():
-    if "ad" in session:
-        return f"Oyun İnceleme Platformuna Hoş Geldin, {session['ad']}!"
-    return "Oyun İnceleme Platformuna Hoş Geldiniz!"
+    return render_template("kayit.html")
 
 
 @app.route("/kayit", methods=["GET", "POST"])
