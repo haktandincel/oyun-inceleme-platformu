@@ -8,7 +8,7 @@ def kayit_isle(ad,kullanici_adi,email,sifre,sifre_tekrar):
         return False, "Lütfen tüm alanları doldurunuz."
 
     if sifre !=sifre_tekrar:
-        return "Şifreler eşleşmiyor."
+        return False, "Şifreler eşleşmiyor."
 
     if len(sifre)<8:
         return False,"Şifre en az 8 karakter olmalıdır."
@@ -43,3 +43,19 @@ def giris_kontrol(kullanici_adi, sifre):
         return False
 
     return check_password_hash(kullanici["sifre"], sifre)
+
+
+
+
+
+def giris_isle(kullanici_adi, sifre):
+    if not all([kullanici_adi, sifre]):
+        return False, "Lütfen kullanıcı adı ve şifrenizi giriniz.", None
+
+    kullanici = kullanici_bul(kullanici_adi)
+
+    if kullanici is None or not check_password_hash(kullanici["sifre"], sifre):
+        return False, "Kullanıcı adı veya şifre hatalı.", None
+
+    return True, f"Giriş başarılı! Hoş geldin, {kullanici['ad']}.", kullanici
+
