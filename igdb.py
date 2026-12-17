@@ -1,8 +1,25 @@
-import os, time , requests
+import os
+import time
+from datetime import UTC, datetime, timedelta
+
+import requests
 
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 API_URL = "https://api.igdb.com/v4"
 _token = {"value": None, "expires_at": 0}
+
+_cache = {}
+
+
+def _get_cached(key):
+    entry = _cache.get(key)
+    if entry and time.time() < entry["expires_at"]:
+        return entry["value"]
+    return None
+
+
+def _set_cached(key, value, ttl=600):
+    _cache[key] = {"value": value, "expires_at": time.time() + ttl}
 
 
 KATEGORILER = [
@@ -77,14 +94,19 @@ _CARD_FIELDS = (
     "genres.name, platforms.abbreviation, total_rating, total_rating_count"
 )
 
+
 def get_token():
     if _token["value"] and time.time() < _token["expires_at"] - 60:
         return _token["value"]
-    r = requests.post(TOKEN_URL, params={
-        "client_id": os.environ.get("IGDB_CLIENT_ID"),
-        "client_secret": os.environ.get("IGDB_CLIENT_SECRET"),
-        "grant_type": "client_credentials"
-    }, timeout = 10)
+    r = requests.post(
+        TOKEN_URL,
+        params={
+            "client_id": os.environ.get("IGDB_CLIENT_ID"),
+            "client_secret": os.environ.get("IGDB_CLIENT_SECRET"),
+            "grant_type": "client_credentials",
+        },
+        timeout=10,
+    )
 
     print("Status:", r.status_code)
     print("Response:", r.text)
@@ -96,26 +118,32 @@ def get_token():
     return _token["value"]
 
 
-
 def _timestamp_to_year(ts):
     if ts is None:
         return None
     try:
-        dt = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=int(ts))
+        dt = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=int(ts))
         return dt.year
     except (ValueError, TypeError, OverflowError):
         return None
+
 
 def _format_game(raw):
     cover_obj = raw.get("cover") or {}
     image_id = cover_obj.get("image_id")
     total_rating = raw.get("total_rating")
 
-    star_score = round(total_rating / 20, 1) if isinstance(total_rating, (int, float)) else None
-    percent_score = round(total_rating) if isinstance(total_rating, (int, float)) else None
+    star_score = (
+        round(total_rating / 20, 1) if isinstance(total_rating, (int, float)) else None
+    )
+    percent_score = (
+        round(total_rating) if isinstance(total_rating, (int, float)) else None
+    )
 
     genres = [g["name"] for g in (raw.get("genres") or []) if g.get("name")]
-    platforms = [p["abbreviation"] for p in (raw.get("platforms") or []) if p.get("abbreviation")]
+    platforms = [
+        p["abbreviation"] for p in (raw.get("platforms") or []) if p.get("abbreviation")
+    ]
 
     return {
         "id": raw.get("id"),
@@ -139,26 +167,38 @@ def _base_where():
         f"& first_release_date != null & first_release_date <= {now_ts}"
     )
 
+
 def query(endpoint, body):
-    r = requests.post(f"{API_URL}/{endpoint}", data=body,headers={
-    "Client-ID": os.environ.get("IGDB_CLIENT_ID"),
-    "Authorization": f"Bearer {get_token()}",
-    },timeout = 10)
+    r = requests.post(
+        f"{API_URL}/{endpoint}",
+        data=body,
+        headers={
+            "Client-ID": os.environ.get("IGDB_CLIENT_ID"),
+            "Authorization": f"Bearer {get_token()}",
+        },
+        timeout=10,
+    )
     r.raise_for_status()
     return r.json()
 
+
 def search_games(term, limit=10):
-    term = term.replace('"',"")
-    return query("games", f'search "{term}"; '
+    term = term.replace('"', "")
+    return query(
+        "games",
+        f'search "{term}"; '
         "fields name, summary, first_release_date, cover.image_id, genres.name; "
-        f"limit {limit};")
+        f"limit {limit};",
+    )
 
 
 def get_category_meta(slug):
     return _KATEGORI_MAP.get(slug)
 
+
 def cover_url(image_id, size="cover_big"):
-    return f"https://images.igdb.com/igdb/image/upload/t_{size}/{image_id}.jpg"   
+    return f"https://images.igdb.com/igdb/image/upload/t_{size}/{image_id}.jpg"
+
 
 def get_home_categories(limit_per_category=10):
     cache_key = f"home_categories:{limit_per_category}"
@@ -219,6 +259,7 @@ def get_category_games(slug, sort_by="populer", limit=24):
     games = [_format_game(g) for g in raw_games]
     _set_cached(cache_key, games)
     return kat, games
+
 
 def search_games_formatted(term, limit=24):
     term = (term or "").replace('"', "").strip()

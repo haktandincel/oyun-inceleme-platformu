@@ -1,11 +1,7 @@
-
-import sqlite3
 import os
+import sqlite3
 
-DB_YOLU = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "oyun_platformu.db"
-)
+DB_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "oyun_platformu.db")
 
 
 def baglanti_olustur():
@@ -35,11 +31,14 @@ def kullanici_ekle(ad, kullanici_adi, email, sifre):
     conn = baglanti_olustur()
 
     try:
-        conn.execute("""
+        conn.execute(
+            """
             INSERT INTO kullanicilar
             (ad, kullanici_adi, email, sifre)
             VALUES (?, ?, ?, ?)
-        """, (ad, kullanici_adi, email, sifre))
+        """,
+            (ad, kullanici_adi, email, sifre),
+        )
 
         conn.commit()
         return True
@@ -54,10 +53,13 @@ def kullanici_ekle(ad, kullanici_adi, email, sifre):
 def kullanici_bul(kullanici_adi):
     conn = baglanti_olustur()
 
-    kullanici = conn.execute("""
+    kullanici = conn.execute(
+        """
         SELECT * FROM kullanicilar
         WHERE kullanici_adi = ?
-    """, (kullanici_adi,)).fetchone()
+    """,
+        (kullanici_adi,),
+    ).fetchone()
 
     conn.close()
     print(f"Bulunan kullanıcı: {kullanici}")  # Debugging output
