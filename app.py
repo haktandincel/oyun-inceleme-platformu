@@ -1,10 +1,16 @@
-
-from flask import Flask, render_template, request, redirect, url_for, flash, session
+import requests
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 from datetime import datetime, timezone, timedelta
 
 from db import tablo_olustur
-from logic import kayit_isle, giris_isle
+from igdb import (
+    KATEGORILER,
+    get_category_games,
+    get_home_categories,
+    search_games_formatted,
+)
+from logic import giris_isle, kayit_isle
 
 from igdb import (
     KATEGORILER,
@@ -47,11 +53,8 @@ def ana_sayfa():
                 aktif_kategori_slug = ""
         else:
             kategori_raflari = get_home_categories(limit_per_category=10)
-    except Exception:
-        hata_mesaji = (
-            "Daha Sonra Tekrar Dene. "
-            
-        )
+    except (requests.RequestException, ValueError, KeyError):
+        hata_mesaji = "Daha Sonra Tekrar Dene. "
 
     return render_template(
         "ana_sayfa.html",
@@ -76,13 +79,7 @@ def kayit():
         sifre = request.form.get("sifre", "")
         sifre_tekrar = request.form.get("sifre_tekrar", "")
 
-        basarili, mesaj = kayit_isle(
-            ad,
-            kullanici_adi,
-            email,
-            sifre,
-            sifre_tekrar
-        )
+        basarili, mesaj = kayit_isle(ad, kullanici_adi, email, sifre, sifre_tekrar)
 
         flash(mesaj, "success" if basarili else "error")
 
