@@ -1,9 +1,10 @@
-import os
-import time
-from datetime import UTC, datetime, timedelta
 
-import requests
+import os, time, requests
+from datetime import datetime, timezone, timedelta
+from dotenv import load_dotenv
 
+
+load_dotenv()
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
 API_URL = "https://api.igdb.com/v4"
 _token = {"value": None, "expires_at": 0}
@@ -93,6 +94,20 @@ _CARD_FIELDS = (
     "name, summary, first_release_date, cover.image_id, "
     "genres.name, platforms.abbreviation, total_rating, total_rating_count"
 )
+
+
+_cache = {}
+
+def _get_cached(key):
+    item = _cache.get(key)
+    if item and time.time() < item[1]:
+        return item[0]
+    _cache.pop(key, None)
+    return None
+
+def _set_cached(key, value, ttl=1800):
+    _cache[key] = (value, time.time() + ttl)
+
 
 
 def get_token():

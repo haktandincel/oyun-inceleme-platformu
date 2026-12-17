@@ -1,6 +1,8 @@
 import requests
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
+from datetime import datetime, timezone, timedelta
+
 from db import tablo_olustur
 from igdb import (
     KATEGORILER,
@@ -9,6 +11,12 @@ from igdb import (
     search_games_formatted,
 )
 from logic import giris_isle, kayit_isle
+
+from igdb import (
+    KATEGORILER,
+    get_category_games,
+    get_home_categories,
+    search_games_formatted,)
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
