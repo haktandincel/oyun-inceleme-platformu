@@ -1,5 +1,8 @@
-import os, time, requests
-from datetime import datetime, timezone, timedelta
+import os
+import time
+from datetime import UTC, datetime, timedelta
+
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -119,7 +122,7 @@ def _timestamp_to_year(ts):
     if ts is None:
         return None
     try:
-        dt = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(seconds=int(ts))
+        dt = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=int(ts))
         return dt.year
     except (ValueError, TypeError, OverflowError):
         return None

@@ -1,6 +1,6 @@
 
-import sqlite3
 import os
+import sqlite3
 
 DB_YOLU = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),

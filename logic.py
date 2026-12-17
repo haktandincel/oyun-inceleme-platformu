@@ -1,5 +1,6 @@
-from werkzeug.security import generate_password_hash, check_password_hash
-from db import kullanici_ekle,kullanici_bul
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from db import kullanici_bul, kullanici_ekle
 
 
 def kayit_isle(ad,kullanici_adi,email,sifre,sifre_tekrar):
