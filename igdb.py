@@ -1,6 +1,6 @@
 
 import os, time, requests
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timezone, timedelta
 from dotenv import load_dotenv
 
 
