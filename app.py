@@ -2,7 +2,7 @@
 from flask import Flask, render_template, request, redirect, url_for, flash, session
 
 from datetime import datetime, timezone, timedelta
-
+import requests
 from db import tablo_olustur
 from logic import kayit_isle, giris_isle
 
