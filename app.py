@@ -20,6 +20,9 @@ tablo_olustur()
 
 @app.get("/")
 def ana_sayfa():
+    if not session.get("kullanici_id"):
+        return redirect(url_for("giris"))
+
     arama_sorgusu = request.args.get("q", "").strip()
     aktif_kategori_slug = request.args.get("kategori", "").strip()
     sirala = request.args.get("sirala", "populer").strip()
@@ -59,7 +62,9 @@ def ana_sayfa():
         arama_sorgusu=arama_sorgusu,
         sirala=sirala,
         hata_mesaji=hata_mesaji,
-        kullanici_adi=session.get("kullanici_adi"),
+        kullanici_adi=session.get("kullanici_adi")
+        if session.get("kullanici_id")
+        else None,
     )
 
 
@@ -83,7 +88,9 @@ def oyun_detay(oyun_id):
             "oyun_detay.html",
             oyun=oyun,
             hata_mesaji=hata_mesaji,
-            kullanici_adi=session.get("kullanici_adi"),
+            kullanici_adi=session.get("kullanici_adi")
+            if session.get("kullanici_id")
+            else None,
         ),
         durum_kodu,
     )
@@ -91,6 +98,9 @@ def oyun_detay(oyun_id):
 
 @app.route("/kayit", methods=["GET", "POST"])
 def kayit():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
     if request.method == "POST":
         ad = request.form.get("ad", "").strip()
         kullanici_adi = request.form.get("kullanici_adi", "").strip()
@@ -103,13 +113,15 @@ def kayit():
         flash(mesaj, "success" if basarili else "error")
 
         if basarili:
-            session["kullanici_adi"] = kullanici_adi
             return redirect(url_for("giris"))  # Kayıt sonrası giriş sayfasına yönlendir
     return render_template("kayit.html")
 
 
 @app.route("/giris", methods=["GET", "POST"])
 def giris():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
     if request.method == "POST":
         kullanici_adi = request.form.get("kullanici_adi", "").strip()
         sifre = request.form.get("sifre", "")
@@ -130,9 +142,8 @@ def giris():
 @app.route("/cikis")
 def cikis():
     session.clear()
-    flash("Çıkış Yapıldı.")
-    return redirect(url_for("ana_sayfa"))
-    
+    flash("Çıkış yapıldı.", "success")
+    return redirect(url_for("giris"))
 
 
 if __name__ == "__main__":
