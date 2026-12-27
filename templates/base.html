@@ -29,6 +29,7 @@
             <nav class="nav-linkler" aria-label="Ana Menü">
                 {% if kullanici_adi|default(None) %}
                     <span class="kullanici-rozet">@{{ kullanici_adi }}</span>
+                    <a href="{{ url_for('cikis') }}" class="nav-link cikis-link">Çıkış Yap</a>
                 {% else %}
                     <a href="/giris" class="nav-link">Giriş Yap</a>
                     <a href="{{ url_for('kayit') }}" class="nav-cta">Kayıt Ol</a>
