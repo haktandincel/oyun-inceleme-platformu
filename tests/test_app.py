@@ -58,9 +58,8 @@ def test_oyun_detay_sayfasi_aciliyor(monkeypatch):
     assert "The Witcher 3: Wild Hunt" in govde
     assert "CD Projekt RED" in govde
     assert "19 Mayıs 2015" in govde
-    assert "https://images.igdb.com/igdb/image/upload/t_logo_med/pl6f.png" in govde
-    assert 'alt="PlayStation 4"' in govde
-    assert ">PC<" in govde or "PC" in govde
+    assert "fa-steam" in govde
+    assert "fa-playstation" in govde
 
 
 def test_olmayan_oyun_404_doner(monkeypatch):
@@ -69,3 +68,42 @@ def test_olmayan_oyun_404_doner(monkeypatch):
     client = app.test_client()
     yanit = client.get("/oyun/999999999")
     assert yanit.status_code == 404
+
+
+def test_ilk_acilis_giris_sayfasina_yonlendirir():
+    client = app.test_client()
+    yanit = client.get("/", follow_redirects=False)
+    assert yanit.status_code == 302
+    assert "/giris" in yanit.headers["Location"]
+
+
+def test_giris_yapmis_kullanici_direkt_ana_sayfaya_gelir(monkeypatch):
+    monkeypatch.setattr("app.get_home_categories", lambda limit_per_category=10: [])
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["kullanici_id"] = 1
+        sess["kullanici_adi"] = "haktan"
+
+    yanit = client.get("/", follow_redirects=False)
+    assert yanit.status_code == 200
+    assert "@haktan" in yanit.get_data(as_text=True)
+
+    giris_yaniti = client.get("/giris", follow_redirects=False)
+    assert giris_yaniti.status_code == 302
+    assert giris_yaniti.headers["Location"].endswith("/")
+
+
+def test_cikis_oturumu_temizler_ve_girise_yonlendirir():
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["kullanici_id"] = 1
+        sess["kullanici_adi"] = "haktan"
+
+    yanit_cikis = client.get("/cikis", follow_redirects=False)
+    assert yanit_cikis.status_code == 302
+    assert "/giris" in yanit_cikis.headers["Location"]
+
+    tekrar_ana = client.get("/", follow_redirects=False)
+    assert tekrar_ana.status_code == 302
+    assert "/giris" in tekrar_ana.headers["Location"]
