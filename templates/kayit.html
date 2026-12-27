@@ -3,61 +3,145 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kullanıcı Kayıt</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='kayit.css') }}">
+    <title>Kayıt Ol</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='giris.css') }}">
 </head>
 <body>
+    {% include "_auth_arkaplan.html" %}
 
-    <div class="kayit-kutusu">
-        <h2>Hesap Oluştur</h2>
-        <p>Aramıza katılmak için bilgilerini gir.</p>
+    <!-- Üst menü -->
+    <header class="ust-bar">
+        <div class="ust-bar-icerik">
+            <a href="{{ url_for('ana_sayfa') }}" class="nav-link">Ana Sayfa</a>
 
-        {% with mesajlar = get_flashed_messages(with_categories=true) %}
-            {% for kategori, mesaj in mesajlar %}
-                <div class="mesaj {{ kategori }}">
-                    {{ mesaj }}
+            <div class="nav-sag">
+                <a href="{{ url_for('giris') }}" class="nav-link">Giriş Yap</a>
+                <a href="{{ url_for('kayit') }}" class="nav-kayit-btn">Kayıt Ol</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kayıt kartı -->
+    <main class="sayfa-ortasi">
+        <div class="giris-karti kayit-karti">
+            <div class="kart-baslik">
+                <h1>Hesap Oluştur</h1>
+                <p>Aramıza katılmak ve oyunlarını paylaşmak için bilgilerini gir.</p>
+            </div>
+
+            {% with mesajlar = get_flashed_messages(with_categories=true) %}
+                {% if mesajlar %}
+                    {% for kategori, mesaj in mesajlar %}
+                        <div class="mesaj {{ kategori }}">
+                            {{ mesaj }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('kayit') }}" method="POST" class="giris-formu">
+                <div class="alan-grubu">
+                    <label for="ad">Ad Soyad</label>
+                    <input
+                        type="text"
+                        id="ad"
+                        name="ad"
+                        placeholder="Adınız ve soyadınız"
+                        value="{{ request.form.get('ad', '') }}"
+                        autocomplete="name"
+                        required
+                    >
                 </div>
-            {% endfor %}
-        {% endwith %}
 
-        <form action="{{ url_for('kayit') }}" method="POST">
+                <div class="alan-grubu">
+                    <label for="kullanici_adi">Kullanıcı Adı</label>
+                    <input
+                        type="text"
+                        id="kullanici_adi"
+                        name="kullanici_adi"
+                        placeholder="Kullanıcı adınız"
+                        value="{{ request.form.get('kullanici_adi', '') }}"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
 
-            <label for="ad">Ad Soyad</label>
-            <input type="text" id="ad" name="ad"
-                   placeholder="Adınız ve soyadınız"
-                   value="{{ request.form.get('ad', '') }}"
-                   autocomplete="name" required>
+                <div class="alan-grubu">
+                    <label for="email">E-posta</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="E-posta adresiniz"
+                        value="{{ request.form.get('email', '') }}"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
 
-            <label for="kullanici_adi">Kullanıcı Adı</label>
-            <input type="text" id="kullanici_adi" name="kullanici_adi"
-                   placeholder="Kullanıcı adınız"
-                   value="{{ request.form.get('kullanici_adi', '') }}"
-                   autocomplete="username" required>
+                <div class="alan-grubu">
+                    <label for="sifre">Şifre</label>
+                    <div class="sifre-sarici">
+                        <input
+                            type="password"
+                            id="sifre"
+                            name="sifre"
+                            placeholder="Şifrenizi oluşturun"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <button type="button" class="sifre-toggle" data-hedef="sifre" aria-label="Şifreyi göster veya gizle">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
 
-            <label for="email">E-posta</label>
-            <input type="email" id="email" name="email"
-                   placeholder="E-posta adresiniz"
-                   value="{{ request.form.get('email', '') }}"
-                   autocomplete="email" required>
+                <div class="alan-grubu">
+                    <label for="sifre_tekrar">Şifre Tekrar</label>
+                    <div class="sifre-sarici">
+                        <input
+                            type="password"
+                            id="sifre_tekrar"
+                            name="sifre_tekrar"
+                            placeholder="Şifrenizi tekrar girin"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <button type="button" class="sifre-toggle" data-hedef="sifre_tekrar" aria-label="Şifre tekrarını göster veya gizle">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
 
-            <label for="sifre">Şifre</label>
-            <input type="password" id="sifre" name="sifre"
-                   placeholder="Şifrenizi oluşturun"
-                   autocomplete="new-password" required>
+                <button type="submit" class="giris-butonu">Kayıt Ol</button>
+            </form>
 
-            <label for="sifre_tekrar">Şifre Tekrar</label>
-            <input type="password" id="sifre_tekrar" name="sifre_tekrar"
-                   placeholder="Şifrenizi tekrar girin"
-                   autocomplete="new-password" required>
+            <div class="kart-alt">
+                <span>Zaten hesabın var mı?</span>
+                <a href="{{ url_for('giris') }}">Giriş Yap →</a>
+            </div>
+        </div>
+    </main>
 
-            <button type="submit">Kayıt Ol</button>
-
-        </form>
-
-        <p class="giris-link">
-            Zaten hesabın var mı? <a href="{{ url_for('giris') }}">Giriş Yap</a>
-        </p>
-    </div>
-
+    <script>
+        document.querySelectorAll(".sifre-toggle").forEach((toggleBtn) => {
+            toggleBtn.addEventListener("click", () => {
+                const input = document.getElementById(toggleBtn.dataset.hedef);
+                if (!input) return;
+                const gizli = input.type === "password";
+                input.type = gizli ? "text" : "password";
+                toggleBtn.classList.toggle("aktif", gizli);
+            });
+        });
+    </script>
 </body>
 </html>

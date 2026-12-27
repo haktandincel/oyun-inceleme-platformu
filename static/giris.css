@@ -178,6 +178,19 @@ body {
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
+.kayit-karti {
+    max-width: 430px;
+    padding: 28px 30px;
+}
+
+.kayit-karti .kart-baslik {
+    margin-bottom: 18px;
+}
+
+.kayit-karti .alan-grubu {
+    margin-bottom: 14px;
+}
+
 .kart-baslik {
     margin-bottom: 24px;
 }
