@@ -1,8 +1,9 @@
+import os
+import time
+from datetime import UTC, datetime, timedelta
 
-import os, time, requests
-from datetime import UTC, datetime, timezone, timedelta
+import requests
 from dotenv import load_dotenv
-
 
 load_dotenv()
 TOKEN_URL = "https://id.twitch.tv/oauth2/token"
@@ -98,6 +99,7 @@ _CARD_FIELDS = (
 
 _cache = {}
 
+
 def _get_cached(key):
     item = _cache.get(key)
     if item and time.time() < item[1]:
@@ -105,9 +107,9 @@ def _get_cached(key):
     _cache.pop(key, None)
     return None
 
+
 def _set_cached(key, value, ttl=1800):
     _cache[key] = (value, time.time() + ttl)
-
 
 
 def get_token():
@@ -290,3 +292,125 @@ def search_games_formatted(term, limit=24):
     games = [_format_game(g) for g in raw_games]
     _set_cached(cache_key, games, ttl=300)
     return games
+
+
+_AYLAR = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+]
+
+_DETAY_ALANLARI = (
+    "name, summary, storyline, first_release_date, cover.image_id, "
+    "genres.name, platforms.name, platforms.abbreviation, "
+    "involved_companies.developer, involved_companies.publisher, "
+    "involved_companies.company.name, screenshots.image_id, "
+    "rating, rating_count, aggregated_rating, aggregated_rating_count, "
+    "total_rating, total_rating_count"
+)
+
+
+def _tarihe_cevir(zaman_damgasi):
+    if zaman_damgasi is None:
+        return None
+    try:
+        tarih = datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=int(zaman_damgasi))
+        return f"{tarih.day} {_AYLAR[tarih.month - 1]} {tarih.year}"
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def _puanlari_hesapla(ham_puan):
+    if not isinstance(ham_puan, (int, float)):
+        return None, None
+    return round(ham_puan / 20, 1), round(ham_puan)
+
+
+def _oyun_detay_bicimlendir(ham):
+    kapak_nesnesi = ham.get("cover") or {}
+    kapak_id = kapak_nesnesi.get("image_id")
+
+    yildiz_puan, yuzdelik_puan = _puanlari_hesapla(ham.get("total_rating"))
+    kullanici_yildiz_puan, kullanici_yuzdelik_puan = _puanlari_hesapla(
+        ham.get("rating")
+    )
+    _, elestirmen_puan = _puanlari_hesapla(ham.get("aggregated_rating"))
+
+    turler = [t["name"] for t in (ham.get("genres") or []) if t.get("name")]
+
+    platformlar = []
+    for p in ham.get("platforms") or []:
+        platform_adi = p.get("name") or p.get("abbreviation")
+        if platform_adi and platform_adi not in platformlar:
+            platformlar.append(platform_adi)
+
+    gelistiriciler = []
+    yayincilar = []
+    for sirket_kaydi in ham.get("involved_companies") or []:
+        sirket_adi = (sirket_kaydi.get("company") or {}).get("name")
+        if not sirket_adi:
+            continue
+        if sirket_kaydi.get("developer") and sirket_adi not in gelistiriciler:
+            gelistiriciler.append(sirket_adi)
+        if sirket_kaydi.get("publisher") and sirket_adi not in yayincilar:
+            yayincilar.append(sirket_adi)
+
+    ekran_goruntuleri = []
+    for g in ham.get("screenshots") or []:
+        gorsel_id = g.get("image_id")
+        if gorsel_id:
+            ekran_goruntuleri.append(
+                {
+                    "kucuk": cover_url(gorsel_id, "screenshot_big"),
+                    "tam": cover_url(gorsel_id, "1080p"),
+                }
+            )
+
+    return {
+        "id": ham.get("id"),
+        "ad": ham.get("name", "İsimsiz Oyun"),
+        "ozet": ham.get("summary") or "",
+        "hikaye": ham.get("storyline") or "",
+        "yil": _timestamp_to_year(ham.get("first_release_date")),
+        "cikis_tarihi": _tarihe_cevir(ham.get("first_release_date")),
+        "kapak_url": cover_url(kapak_id, "cover_big_2x") if kapak_id else None,
+        "arkaplan_url": ekran_goruntuleri[0]["tam"] if ekran_goruntuleri else None,
+        "turler": turler,
+        "platformlar": platformlar,
+        "gelistiriciler": gelistiriciler,
+        "yayincilar": yayincilar,
+        "ekran_goruntuleri": ekran_goruntuleri,
+        "yildiz_puan": yildiz_puan,
+        "yuzdelik_puan": yuzdelik_puan,
+        "oy_sayisi": ham.get("total_rating_count") or 0,
+        "kullanici_yildiz_puan": kullanici_yildiz_puan,
+        "kullanici_yuzdelik_puan": kullanici_yuzdelik_puan,
+        "kullanici_oy_sayisi": ham.get("rating_count") or 0,
+        "elestirmen_puan": elestirmen_puan,
+        "elestirmen_oy_sayisi": ham.get("aggregated_rating_count") or 0,
+    }
+
+
+def oyun_detay_getir(oyun_id):
+    onbellek_anahtari = f"oyun_detay:{oyun_id}"
+    onbellekten = _get_cached(onbellek_anahtari)
+    if onbellekten is not None:
+        return onbellekten
+
+    sorgu = f"fields {_DETAY_ALANLARI}; where id = {int(oyun_id)}; limit 1;"
+    ham_oyunlar = query("games", sorgu)
+    if not ham_oyunlar:
+        return None
+
+    detay = _oyun_detay_bicimlendir(ham_oyunlar[0])
+    _set_cached(onbellek_anahtari, detay, ttl=1800)
+    return detay

@@ -2,48 +2,50 @@
 
 {% macro oyun_karti(oyun) %}
 <article class="oyun-kart">
-    <div class="kapak-cerceve">
-        {% if oyun.cover_url %}
-            <img
-                src="{{ oyun.cover_url }}"
-                alt="{{ oyun.name }} kapağı"
-                loading="lazy"
-                decoding="async"
-            >
-        {% else %}
-            <div class="kapak-yok">
-                <span>{{ oyun.name }}</span>
-            </div>
-        {% endif %}
+    <a href="{{ url_for('oyun_detay', oyun_id=oyun.id) }}" class="oyun-kart-link">
+        <div class="kapak-cerceve">
+            {% if oyun.cover_url %}
+                <img
+                    src="{{ oyun.cover_url }}"
+                    alt="{{ oyun.name }} kapağı"
+                    loading="lazy"
+                    decoding="async"
+                >
+            {% else %}
+                <div class="kapak-yok">
+                    <span>{{ oyun.name }}</span>
+                </div>
+            {% endif %}
 
-        {% if oyun.star_score is not none %}
-            <span class="puan-rozeti" title="IGDB Puanı: {{ oyun.percent_score }}/100">
-                ★ {{ oyun.star_score }}
-            </span>
-        {% endif %}
+            {% if oyun.star_score is not none %}
+                <span class="puan-rozeti" title="IGDB Puanı: {{ oyun.percent_score }}/100">
+                    ★ {{ oyun.star_score }}
+                </span>
+            {% endif %}
 
-        {% if oyun.genres or oyun.platforms %}
-            <div class="kart-hover">
-                {% if oyun.genres %}
-                    <span class="hover-tur">{{ oyun.genres[:2]|join(" · ") }}</span>
-                {% endif %}
-                {% if oyun.platforms %}
-                    <span class="hover-platform">{{ oyun.platforms[:3]|join(" • ") }}</span>
-                {% endif %}
-            </div>
-        {% endif %}
-    </div>
-
-    <div class="kart-bilgi">
-        <h3 class="kart-baslik" title="{{ oyun.name }}">{{ oyun.name }}</h3>
-        <div class="kart-alt">
-            <span>{{ oyun.year or "—" }}</span>
-            {% if oyun.genres %}
-                <span class="nokta-ayirici">•</span>
-                <span class="kart-tur">{{ oyun.genres[0] }}</span>
+            {% if oyun.genres or oyun.platforms %}
+                <div class="kart-hover">
+                    {% if oyun.genres %}
+                        <span class="hover-tur">{{ oyun.genres[:2]|join(" · ") }}</span>
+                    {% endif %}
+                    {% if oyun.platforms %}
+                        <span class="hover-platform">{{ oyun.platforms[:3]|join(" • ") }}</span>
+                    {% endif %}
+                </div>
             {% endif %}
         </div>
-    </div>
+
+        <div class="kart-bilgi">
+            <h3 class="kart-baslik" title="{{ oyun.name }}">{{ oyun.name }}</h3>
+            <div class="kart-alt">
+                <span>{{ oyun.year or "—" }}</span>
+                {% if oyun.genres %}
+                    <span class="nokta-ayirici">•</span>
+                    <span class="kart-tur">{{ oyun.genres[0] }}</span>
+                {% endif %}
+            </div>
+        </div>
+    </a>
 </article>
 {% endmacro %}
 
