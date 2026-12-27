@@ -104,5 +104,13 @@ def giris():
     return render_template("giris.html")
 
 
+@app.route("/cikis")
+def cikis():
+    session.clear()
+    flash("Çıkış Yapıldı.")
+    return redirect(url_for("ana_sayfa"))
+    
+
+
 if __name__ == "__main__":
     app.run(debug=True)
