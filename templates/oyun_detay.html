@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if oyun %}
+        {{ oyun.ad }} — Oyun İnceleme Platformu
+    {% else %}
+        Oyun Bulunamadı — Oyun İnceleme Platformu
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% if not oyun %}
+        <div class="container icerik-sarici">
+            <div class="bos-durum">
+                <p>{{ hata_mesaji or "Oyun bulunamadı." }}</p>
+                <a href="{{ url_for('ana_sayfa') }}" class="btn-ikincil">← Ana Sayfaya Dön</a>
+            </div>
+        </div>
+    {% else %}
+        <section class="detay-hero">
+            {% if oyun.arkaplan_url %}
+                <div
+                    class="detay-arkaplan"
+                    style="background-image: url('{{ oyun.arkaplan_url }}');"
+                    aria-hidden="true"
+                ></div>
+            {% endif %}
+            <div class="detay-arkaplan-karartma" aria-hidden="true"></div>
+
+            <div class="container detay-hero-ic">
+                <a href="{{ url_for('ana_sayfa') }}" class="geri-link">← Ana Sayfaya Dön</a>
+
+                <div class="detay-ust">
+                    <div class="detay-kapak">
+                        {% if oyun.kapak_url %}
+                            <img src="{{ oyun.kapak_url }}" alt="{{ oyun.ad }} kapağı">
+                        {% else %}
+                            <div class="kapak-yok">
+                                <span>{{ oyun.ad }}</span>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="detay-bilgi">
+                        <div class="detay-baslik-satir">
+                            <h1>{{ oyun.ad }}</h1>
+                            {% if oyun.yil %}
+                                <span class="yil-rozeti">{{ oyun.yil }}</span>
+                            {% endif %}
+                        </div>
+
+                        {% if oyun.turler %}
+                            <div class="etiket-grubu">
+                                {% for tur in oyun.turler %}
+                                    <span class="tur-etiketi">{{ tur }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="puan-kutulari">
+                            <div class="puan-kutu">
+                                <span class="puan-etiket">Kullanıcı Puanı (IGDB)</span>
+                                {% if oyun.kullanici_yildiz_puan is not none %}
+                                    <div class="puan-deger">
+                                        <span class="yildiz">★ {{ oyun.kullanici_yildiz_puan }}</span>
+                                        <span class="yuzdelik">{{ oyun.kullanici_yuzdelik_puan }}/100</span>
+                                    </div>
+                                    <span class="puan-oy">{{ oyun.kullanici_oy_sayisi }} kullanıcı oyu</span>
+                                {% else %}
+                                    <div class="puan-deger puan-yok">Henüz puanlanmamış</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="puan-kutu">
+                                <span class="puan-etiket">Genel Puan</span>
+                                {% if oyun.yildiz_puan is not none %}
+                                    <div class="puan-deger">
+                                        <span class="yildiz">★ {{ oyun.yildiz_puan }}</span>
+                                        <span class="yuzdelik">{{ oyun.yuzdelik_puan }}/100</span>
+                                    </div>
+                                    <span class="puan-oy">{{ oyun.oy_sayisi }} toplam oy</span>
+                                {% else %}
+                                    <div class="puan-deger puan-yok">—</div>
+                                {% endif %}
+                            </div>
+
+                            {% if oyun.elestirmen_puan is not none %}
+                                <div class="puan-kutu">
+                                    <span class="puan-etiket">Eleştirmen Puanı</span>
+                                    <div class="puan-deger">
+                                        <span class="elestirmen-puan">{{ oyun.elestirmen_puan }}/100</span>
+                                    </div>
+                                    <span class="puan-oy">{{ oyun.elestirmen_oy_sayisi }} inceleme</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <dl class="meta-grid">
+                            <div class="meta-oge">
+                                <dt>Çıkış Tarihi</dt>
+                                <dd>{{ oyun.cikis_tarihi or oyun.yil or "Bilinmiyor" }}</dd>
+                            </div>
+                            <div class="meta-oge">
+                                <dt>Geliştirici</dt>
+                                <dd>{{ oyun.gelistiriciler|join(", ") if oyun.gelistiriciler else "Bilinmiyor" }}</dd>
+                            </div>
+                            {% if oyun.yayincilar %}
+                                <div class="meta-oge">
+                                    <dt>Yayıncı</dt>
+                                    <dd>{{ oyun.yayincilar|join(", ") }}</dd>
+                                </div>
+                            {% endif %}
+                        </dl>
+
+                        {% if oyun.platformlar %}
+                            <div class="platform-bolumu">
+                                <span class="meta-baslik">Platformlar</span>
+                                <div class="etiket-grubu">
+                                    {% for platform in oyun.platformlar %}
+                                        <span class="platform-etiketi">{{ platform }}</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="container icerik-sarici detay-govde">
+            <section class="detay-bolum">
+                <h2>Oyun Özeti</h2>
+                {% if oyun.ozet %}
+                    <p class="detay-metin">{{ oyun.ozet }}</p>
+                {% else %}
+                    <p class="detay-metin soluk">Bu oyun için henüz özet bilgisi bulunmuyor.</p>
+                {% endif %}
+
+                {% if oyun.hikaye %}
+                    <h3 class="alt-baslik">Hikâye</h3>
+                    <p class="detay-metin">{{ oyun.hikaye }}</p>
+                {% endif %}
+            </section>
+
+            {% if oyun.ekran_goruntuleri %}
+                <section class="detay-bolum">
+                    <div class="bolum-baslik">
+                        <div>
+                            <h2>Ekran Görüntüleri</h2>
+                            <p class="bolum-alt">Büyütmek için görsele tıklayın ({{ oyun.ekran_goruntuleri|length }} görsel)</p>
+                        </div>
+                    </div>
+
+                    <div class="galeri-grid">
+                        {% for gorsel in oyun.ekran_goruntuleri %}
+                            <button
+                                type="button"
+                                class="galeri-kart"
+                                data-tam="{{ gorsel.tam }}"
+                                aria-label="{{ oyun.ad }} ekran görüntüsü {{ loop.index }}"
+                            >
+                                <img
+                                    src="{{ gorsel.kucuk }}"
+                                    alt="{{ oyun.ad }} ekran görüntüsü {{ loop.index }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            </button>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+
+        <div class="lightbox" id="lightbox" hidden aria-modal="true" role="dialog">
+            <button type="button" class="lightbox-kapat" id="lightbox-kapat" aria-label="Kapat">×</button>
+            <img src="" alt="{{ oyun.ad }} ekran görüntüsü" id="lightbox-img">
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const lightbox = document.getElementById("lightbox");
+const lightboxImg = document.getElementById("lightbox-img");
+const lightboxKapat = document.getElementById("lightbox-kapat");
+
+if (lightbox && lightboxImg && lightboxKapat) {
+    const kapat = () => {
+        lightbox.hidden = true;
+        lightboxImg.src = "";
+        document.body.style.overflow = "";
+    };
+
+    document.querySelectorAll(".galeri-kart").forEach((kart) => {
+        kart.addEventListener("click", () => {
+            lightboxImg.src = kart.dataset.tam || "";
+            lightbox.hidden = false;
+            document.body.style.overflow = "hidden";
+        });
+    });
+
+    lightboxKapat.addEventListener("click", kapat);
+    lightbox.addEventListener("click", (e) => {
+        if (e.target === lightbox) kapat();
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !lightbox.hidden) kapat();
+    });
+}
+</script>
+{% endblock %}

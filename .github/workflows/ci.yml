@@ -23,13 +23,6 @@ jobs:
           python -m ruff check .
           python -m ruff format --check .
 
-      - name: Tarayıcıyı kur
-        run: python -m playwright install --with-deps chromium
-
-      - name: Uygulamayı başlat
-        run: |
-          python app.py &
-          sleep 5
 
       - name: Testler
         run: python -m pytest -v

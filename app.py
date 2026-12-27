@@ -1,15 +1,12 @@
-
-from flask import Flask, render_template, request, redirect, url_for, flash, session
-
-from datetime import datetime, timezone, timedelta
 import requests
-from db import tablo_olustur
-from logic import kayit_isle, giris_isle
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 
+from db import tablo_olustur
 from igdb import (
     KATEGORILER,
     get_category_games,
     get_home_categories,
+    oyun_detay_getir,
     search_games_formatted,
 )
 from logic import giris_isle, kayit_isle
@@ -63,6 +60,32 @@ def ana_sayfa():
         sirala=sirala,
         hata_mesaji=hata_mesaji,
         kullanici_adi=session.get("kullanici_adi"),
+    )
+
+
+@app.get("/oyun/<int:oyun_id>")
+def oyun_detay(oyun_id):
+    oyun = None
+    hata_mesaji = None
+
+    try:
+        oyun = oyun_detay_getir(oyun_id)
+    except (requests.RequestException, ValueError, KeyError):
+        hata_mesaji = "Oyun bilgileri şu an yüklenemedi. Daha sonra tekrar deneyin."
+
+    durum_kodu = 200
+    if oyun is None and hata_mesaji is None:
+        hata_mesaji = "Aradığınız oyun bulunamadı."
+        durum_kodu = 404
+
+    return (
+        render_template(
+            "oyun_detay.html",
+            oyun=oyun,
+            hata_mesaji=hata_mesaji,
+            kullanici_adi=session.get("kullanici_adi"),
+        ),
+        durum_kodu,
     )
 
 
