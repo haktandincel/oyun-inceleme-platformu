@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "_platform_ikonlari.html" import platform_ikonlari %}
+
 {% block title %}
     {% if oyun %}
         {{ oyun.ad }} — Oyun İnceleme Platformu
@@ -115,24 +117,7 @@
                         {% if oyun.platformlar %}
                             <div class="platform-bolumu">
                                 <span class="meta-baslik">Platformlar</span>
-                                <div class="etiket-grubu platform-logolari">
-                                    {% for platform in oyun.platformlar %}
-                                        {% if platform is mapping and platform.logo_url %}
-                                            <span class="platform-logo-kutu" title="{{ platform.ad }}">
-                                                <img
-                                                    src="{{ platform.logo_url }}"
-                                                    alt="{{ platform.ad }}"
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                >
-                                            </span>
-                                        {% else %}
-                                            <span class="platform-etiketi">
-                                                {{ platform.ad if platform is mapping else platform }}
-                                            </span>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
+                                {{ platform_ikonlari(oyun.platformlar, 'detay') }}
                             </div>
                         {% endif %}
                     </div>

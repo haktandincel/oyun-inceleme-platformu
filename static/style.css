@@ -897,3 +897,43 @@ a {
         font-size: 24px;
     }
 }
+
+
+/* ---------- RAWG Tarzı Küçük Platform İkonları ---------- */
+.platform-ikon-satir {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.platform-ikon-satir--detay {
+    gap: 16px;
+    margin-top: 10px;
+}
+
+.platform-ikon-satir--detay .platform-ikon {
+    font-size: 20px;
+    color: var(--metin-orta);
+    display: inline-flex;
+    align-items: center;
+    cursor: default;
+    transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.platform-ikon-satir--detay .platform-ikon:hover {
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.platform-ikon-satir--kart {
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.platform-ikon-satir--kart .platform-ikon {
+    font-size: 13px;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    opacity: 0.9;
+}

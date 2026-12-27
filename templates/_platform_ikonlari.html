@@ -1,0 +1,53 @@
+{% macro platform_ikonlari(platformlar, boyut='detay') %}
+  {%- if platformlar -%}
+    {%- set ns = namespace(pc=[], ps=[], xbox=[], nintendo=[], apple=[], linux=[], android=[], diger=[]) -%}
+    {%- for p in platformlar -%}
+      {%- set ad = (p.ad if (p is mapping and p.ad is defined) else (p.name if (p is mapping and p.name is defined) else p)) | string -%}
+      {%- set k = ad | lower -%}
+      {%- if 'pc' in k or 'windows' in k or 'steam' in k -%}
+        {%- set _ = ns.pc.append(ad) -%}
+      {%- elif 'playstation' in k or 'ps5' in k or 'ps4' in k or 'ps3' in k or 'ps2' in k or 'ps1' in k or 'psp' in k or 'vita' in k -%}
+        {%- set _ = ns.ps.append(ad) -%}
+      {%- elif 'xbox' in k or 'series x' in k or 'series s' in k -%}
+        {%- set _ = ns.xbox.append(ad) -%}
+      {%- elif 'nintendo' in k or 'switch' in k or 'wii' in k or '3ds' in k or 'game boy' in k or 'gamecube' in k or k in ['nes', 'snes', 'n64', 'nds'] -%}
+        {%- set _ = ns.nintendo.append(ad) -%}
+      {%- elif k == 'ios' or 'mac' in k or 'apple' in k or 'iphone' in k or 'ipad' in k -%}
+        {%- set _ = ns.apple.append(ad) -%}
+      {%- elif 'linux' in k -%}
+        {%- set _ = ns.linux.append(ad) -%}
+      {%- elif 'android' in k -%}
+        {%- set _ = ns.android.append(ad) -%}
+      {%- else -%}
+        {%- set _ = ns.diger.append(ad) -%}
+      {%- endif -%}
+    {%- endfor -%}
+
+    <div class="platform-ikon-satir platform-ikon-satir--{{ boyut }}">
+      {%- if ns.pc -%}
+        <span class="platform-ikon" title="{{ ns.pc | join(', ') }}"><i class="fa-brands fa-steam"></i></span>
+      {%- endif -%}
+      {%- if ns.ps -%}
+        <span class="platform-ikon" title="{{ ns.ps | join(', ') }}"><i class="fa-brands fa-playstation"></i></span>
+      {%- endif -%}
+      {%- if ns.xbox -%}
+        <span class="platform-ikon" title="{{ ns.xbox | join(', ') }}"><i class="fa-brands fa-xbox"></i></span>
+      {%- endif -%}
+      {%- if ns.nintendo -%}
+        <span class="platform-ikon" title="{{ ns.nintendo | join(', ') }}"><i class="bi bi-nintendo-switch"></i></span>
+      {%- endif -%}
+      {%- if ns.apple -%}
+        <span class="platform-ikon" title="{{ ns.apple | join(', ') }}"><i class="fa-brands fa-apple"></i></span>
+      {%- endif -%}
+      {%- if ns.linux -%}
+        <span class="platform-ikon" title="{{ ns.linux | join(', ') }}"><i class="fa-brands fa-linux"></i></span>
+      {%- endif -%}
+      {%- if ns.android -%}
+        <span class="platform-ikon" title="{{ ns.android | join(', ') }}"><i class="fa-brands fa-android"></i></span>
+      {%- endif -%}
+      {%- if not (ns.pc or ns.ps or ns.xbox or ns.nintendo or ns.apple or ns.linux or ns.android) and ns.diger -%}
+        <span class="platform-ikon" title="{{ ns.diger | join(', ') }}"><i class="fa-solid fa-gamepad"></i></span>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{% endmacro %}
