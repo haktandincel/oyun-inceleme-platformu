@@ -1,0 +1,81 @@
+    {% set satirlar = [
+        ("sola", "85s", [
+            ("Hollow Knight", "367520"),
+            ("Hades", "1145360"),
+            ("Celeste", "504230"),
+            ("Disco Elysium", "632470"),
+            ("Stardew Valley", "413150"),
+            ("Terraria", "105600"),
+            ("Undertale", "391540"),
+            ("Cuphead", "268910"),
+            ("Dead Cells", "588650"),
+            ("Subnautica", "264710"),
+            ("Ori and the Will of the Wisps", "1057090"),
+            ("Outer Wilds", "753640")
+        ]),
+        ("saga", "95s", [
+            ("Counter-Strike 2", "730"),
+            ("DOOM Eternal", "782330"),
+            ("Half-Life 2", "220"),
+            ("Portal 2", "620"),
+            ("Portal", "400"),
+            ("Sekiro: Shadows Die Twice", "814380"),
+            ("Dark Souls III", "374320"),
+            ("Devil May Cry 5", "601150"),
+            ("Resident Evil 4", "2050650"),
+            ("Resident Evil 2", "883710"),
+            ("Monster Hunter: World", "582010"),
+            ("Titanfall 2", "1237970")
+        ]),
+        ("sola", "90s", [
+            ("Grand Theft Auto V", "271590"),
+            ("The Witcher 3", "292030"),
+            ("Red Dead Redemption 2", "1174180"),
+            ("Elden Ring", "1245620"),
+            ("Baldur's Gate 3", "1086940"),
+            ("Cyberpunk 2077", "1091500"),
+            ("Skyrim", "489830"),
+            ("God of War", "1593500"),
+            ("Persona 5 Royal", "1687950"),
+            ("Final Fantasy VII Remake", "1462040"),
+            ("Mass Effect", "1328670"),
+            ("Fallout 4", "377160")
+        ]),
+        ("saga", "100s", [
+            ("Civilization VI", "289070"),
+            ("Age of Empires II: Definitive Edition", "813780"),
+            ("XCOM 2", "268500"),
+            ("Divinity: Original Sin 2", "435150"),
+            ("Detroit: Become Human", "1222140"),
+            ("BioShock Infinite", "8870"),
+            ("Dishonored", "205100"),
+            ("Control", "870780"),
+            ("Death Stranding", "1190460"),
+            ("It Takes Two", "1426210"),
+            ("Deep Rock Galactic", "548430"),
+            ("Left 4 Dead 2", "550")
+        ])
+    ] %}
+
+    <!-- Arka planda yavaşça akan oyun posterleri -->
+    <div class="oyun-arkaplan" aria-hidden="true">
+        <div class="seritler">
+            {% for yon, sure, oyunlar in satirlar %}
+                <div class="oyun-serit {{ yon }}">
+                    {% for _ in range(2) %}
+                        <div class="serit-grup">
+                            {% for ad, app_id in oyunlar %}
+                                <img
+                                    class="oyun-poster"
+                                    src="https://shared.steamstatic.com/store_item_assets/steam/apps/{{ app_id }}/library_600x900.jpg"
+                                    onerror="this.onerror=null; this.src='https://shared.steamstatic.com/store_item_assets/steam/apps/{{ app_id }}/header.jpg';"
+                                    alt="{{ ad }}"
+                                >
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+        <div class="arka-plan-perde"></div>
+    </div>

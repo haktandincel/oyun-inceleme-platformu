@@ -361,7 +361,11 @@ def _oyun_detay_bicimlendir(ham):
         if not platform_adi:
             continue
 
-        pc_mi = p.get("id") == 6 or p.get("abbreviation") == "PC" or platform_adi == "PC (Microsoft Windows)"
+        pc_mi = (
+            p.get("id") == 6
+            or p.get("abbreviation") == "PC"
+            or platform_adi == "PC (Microsoft Windows)"
+        )
         gosterim_adi = "PC" if pc_mi else platform_adi
 
         if gosterim_adi not in gorulen_platformlar:
@@ -370,7 +374,9 @@ def _oyun_detay_bicimlendir(ham):
             platformlar.append(
                 {
                     "ad": gosterim_adi,
-                    "kisaltma": "PC" if pc_mi else (p.get("abbreviation") or platform_adi),
+                    "kisaltma": "PC"
+                    if pc_mi
+                    else (p.get("abbreviation") or platform_adi),
                     "logo_url": platform_logo_url(logo_id),
                 }
             )
