@@ -24,7 +24,18 @@ def test_oyun_detay_sayfasi_aciliyor(monkeypatch):
         "kapak_url": None,
         "arkaplan_url": None,
         "turler": ["Role-playing (RPG)"],
-        "platformlar": ["PC (Microsoft Windows)", "PlayStation 4"],
+        "platformlar": [
+            {
+                "ad": "PC",
+                "kisaltma": "PC",
+                "logo_url": None,
+            },
+            {
+                "ad": "PlayStation 4",
+                "kisaltma": "PS4",
+                "logo_url": "https://images.igdb.com/igdb/image/upload/t_logo_med/pl6f.png",
+            },
+        ],
         "gelistiriciler": ["CD Projekt RED"],
         "yayincilar": ["CD Projekt"],
         "ekran_goruntuleri": [],
@@ -47,6 +58,9 @@ def test_oyun_detay_sayfasi_aciliyor(monkeypatch):
     assert "The Witcher 3: Wild Hunt" in govde
     assert "CD Projekt RED" in govde
     assert "19 Mayıs 2015" in govde
+    assert "https://images.igdb.com/igdb/image/upload/t_logo_med/pl6f.png" in govde
+    assert 'alt="PlayStation 4"' in govde
+    assert ">PC<" in govde or "PC" in govde
 
 
 def test_olmayan_oyun_404_doner(monkeypatch):

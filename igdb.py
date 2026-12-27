@@ -217,6 +217,12 @@ def cover_url(image_id, size="cover_big"):
     return f"https://images.igdb.com/igdb/image/upload/t_{size}/{image_id}.jpg"
 
 
+def platform_logo_url(image_id, size="logo_med"):
+    if not image_id:
+        return None
+    return f"https://images.igdb.com/igdb/image/upload/t_{size}/{image_id}.png"
+
+
 def get_home_categories(limit_per_category=10):
     cache_key = f"home_categories:{limit_per_category}"
     cached = _get_cached(cache_key)
@@ -312,6 +318,7 @@ _AYLAR = [
 _DETAY_ALANLARI = (
     "name, summary, storyline, first_release_date, cover.image_id, "
     "genres.name, platforms.name, platforms.abbreviation, "
+    "platforms.platform_logo.image_id, "
     "involved_companies.developer, involved_companies.publisher, "
     "involved_companies.company.name, screenshots.image_id, "
     "rating, rating_count, aggregated_rating, aggregated_rating_count, "
@@ -348,10 +355,25 @@ def _oyun_detay_bicimlendir(ham):
     turler = [t["name"] for t in (ham.get("genres") or []) if t.get("name")]
 
     platformlar = []
+    gorulen_platformlar = set()
     for p in ham.get("platforms") or []:
         platform_adi = p.get("name") or p.get("abbreviation")
-        if platform_adi and platform_adi not in platformlar:
-            platformlar.append(platform_adi)
+        if not platform_adi:
+            continue
+
+        pc_mi = p.get("id") == 6 or p.get("abbreviation") == "PC" or platform_adi == "PC (Microsoft Windows)"
+        gosterim_adi = "PC" if pc_mi else platform_adi
+
+        if gosterim_adi not in gorulen_platformlar:
+            gorulen_platformlar.add(gosterim_adi)
+            logo_id = None if pc_mi else (p.get("platform_logo") or {}).get("image_id")
+            platformlar.append(
+                {
+                    "ad": gosterim_adi,
+                    "kisaltma": "PC" if pc_mi else (p.get("abbreviation") or platform_adi),
+                    "logo_url": platform_logo_url(logo_id),
+                }
+            )
 
     gelistiriciler = []
     yayincilar = []
