@@ -19,7 +19,28 @@ def tablo_olustur():
             ad TEXT NOT NULL,
             kullanici_adi TEXT NOT NULL UNIQUE,
             email TEXT NOT NULL UNIQUE,
-            sifre TEXT NOT NULL
+            sifre TEXT NOT NULL,
+            email_dogrulandi INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+
+    # Var olan veritabanına email_dogrulandi sütunu eklemek için güvenli kontrol
+    kolonlar = {
+        row["name"] for row in conn.execute("PRAGMA table_info(kullanicilar)").fetchall()
+    }
+    if "email_dogrulandi" not in kolonlar:
+        conn.execute(
+            "ALTER TABLE kullanicilar ADD COLUMN email_dogrulandi INTEGER NOT NULL DEFAULT 0"
+        )
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS email_dogrulamalari (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kullanici_id INTEGER NOT NULL UNIQUE,
+            kod_hash TEXT NOT NULL,
+            son_gecerlilik TEXT NOT NULL,
+            hatali_deneme INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
         )
     """)
 
