@@ -1,15 +1,51 @@
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import (
+    dogrulama_bilgisi_guncelle,
+    dogrulama_token_ile_kullanici_bul,
+    email_ile_kullanici_bul,
     kullanici_bul,
     kullanici_ekle,
+    kullanici_email_dogrula,
     oyun_listeden_sil,
     oyun_listeye_kaydet,
     profil_bilgilerini_guncelle,
 )
 
+EMAIL_DESENI = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+DOGRULAMA_SURESI_DAKIKA = 15
+TEKRAR_GONDERIM_BEKLEME_SANIYE = 60
+
+
+def _tarih_cozumle(tarih_metni):
+    if not tarih_metni:
+        return None
+    try:
+        tarih = datetime.fromisoformat(tarih_metni)
+    except ValueError:
+        return None
+    if tarih.tzinfo is None:
+        return tarih.replace(tzinfo=UTC)
+    return tarih
+
+
+def _yeni_dogrulama_verisi_uret():
+    kod = f"{secrets.randbelow(900000) + 100000}"
+    token = secrets.token_urlsafe(32)
+    simdi = datetime.now(UTC)
+    son_tarih = (simdi + timedelta(minutes=DOGRULAMA_SURESI_DAKIKA)).isoformat()
+    gonderim_tarihi = simdi.isoformat()
+    return kod, token, son_tarih, gonderim_tarihi
+
 
 def kayit_isle(ad, kullanici_adi, email, sifre, sifre_tekrar):
+    ad = ad.strip()
+    kullanici_adi = kullanici_adi.strip()
+    email = email.strip().lower()
 
     if not all([ad, kullanici_adi, email, sifre, sifre_tekrar]):
         return False, "Lütfen tüm alanları doldurunuz."
@@ -20,24 +56,129 @@ def kayit_isle(ad, kullanici_adi, email, sifre, sifre_tekrar):
     if len(sifre) < 8:
         return False, "Şifre en az 8 karakter olmalıdır."
 
-    if "@" not in email or "." not in email:
+    if not EMAIL_DESENI.match(email):
         return False, "Geçersiz e-posta adresi."
 
     if kullanici_bul(kullanici_adi):
         return False, "Bu kullanıcı adı zaten alınmış."
 
-    sifre_hash = generate_password_hash(sifre)
+    if email_ile_kullanici_bul(email):
+        return False, "Bu e-posta adresi zaten kayıtlı."
 
-    sonuc = kullanici_ekle(ad, kullanici_adi, email, sifre_hash)
+    sifre_hash = generate_password_hash(sifre)
+    kod, token, son_tarih, gonderim_tarihi = _yeni_dogrulama_verisi_uret()
+
+    sonuc = kullanici_ekle(
+        ad,
+        kullanici_adi,
+        email,
+        sifre_hash,
+        email_dogrulandi=0,
+        dogrulama_kodu=kod,
+        dogrulama_token=token,
+        dogrulama_son_tarih=son_tarih,
+        dogrulama_gonderim_tarihi=gonderim_tarihi,
+    )
 
     if sonuc:
-        return True, "Kayıt başarılı! Aramıza hoş geldin."
+        return (
+            True,
+            "Kayıt oluşturuldu! Devam etmek için e-posta adresinize gönderilen doğrulama kodunu giriniz.",
+        )
 
     return False, "Bu kullanıcı adı veya e-posta zaten kayıtlı."
 
 
-def giris_kontrol(kullanici_adi, sifre):
+def email_kod_dogrula(email, kod):
+    email = email.strip().lower()
+    kod = kod.strip()
 
+    if not email or not kod:
+        return False, "Lütfen e-posta adresinizi ve 6 haneli doğrulama kodunu giriniz."
+
+    if len(kod) != 6 or not kod.isdigit():
+        return False, "Doğrulama kodu 6 haneli bir sayı olmalıdır."
+
+    kullanici = email_ile_kullanici_bul(email)
+    if kullanici is None:
+        return False, "Bu e-posta adresine ait hesap bulunamadı."
+
+    if kullanici["email_dogrulandi"]:
+        return True, "E-posta adresiniz zaten doğrulanmış. Giriş yapabilirsiniz."
+
+    son_tarih = _tarih_cozumle(kullanici["dogrulama_son_tarih"])
+    if son_tarih is None or datetime.now(UTC) > son_tarih:
+        return False, "Doğrulama kodunun süresi dolmuş. Lütfen yeni kod isteyiniz."
+
+    kayitli_kod = kullanici["dogrulama_kodu"] or ""
+    if not kayitli_kod or not secrets.compare_digest(kayitli_kod, kod):
+        return False, "Doğrulama kodu hatalı. Lütfen kontrol edip tekrar deneyiniz."
+
+    kullanici_email_dogrula(kullanici["id"])
+    return True, "E-posta adresiniz başarıyla doğrulandı! Artık giriş yapabilirsiniz."
+
+
+def email_token_dogrula(token):
+    token = token.strip()
+    if not token:
+        return False, "Doğrulama bağlantısı geçersiz."
+
+    kullanici = dogrulama_token_ile_kullanici_bul(token)
+    if kullanici is None:
+        return False, "Doğrulama bağlantısı geçersiz veya daha önce kullanılmış."
+
+    if kullanici["email_dogrulandi"]:
+        return True, "E-posta adresiniz zaten doğrulanmış. Giriş yapabilirsiniz."
+
+    son_tarih = _tarih_cozumle(kullanici["dogrulama_son_tarih"])
+    if son_tarih is None or datetime.now(UTC) > son_tarih:
+        return (
+            False,
+            "Doğrulama bağlantısının süresi dolmuş. Lütfen yeni doğrulama kodu isteyiniz.",
+        )
+
+    kullanici_email_dogrula(kullanici["id"])
+    return True, "E-posta adresiniz başarıyla doğrulandı! Artık giriş yapabilirsiniz."
+
+
+def dogrulama_kodu_yenile(email):
+    email = email.strip().lower()
+    if not email:
+        return False, "Lütfen e-posta adresinizi giriniz.", None
+
+    kullanici = email_ile_kullanici_bul(email)
+    if kullanici is None:
+        return False, "Bu e-posta adresine ait hesap bulunamadı.", None
+
+    if kullanici["email_dogrulandi"]:
+        return False, "Bu hesap zaten doğrulanmış. Giriş yapabilirsiniz.", None
+
+    son_gonderim = _tarih_cozumle(kullanici["dogrulama_gonderim_tarihi"])
+    if son_gonderim is not None:
+        gecen_saniye = (datetime.now(UTC) - son_gonderim).total_seconds()
+        if gecen_saniye < TEKRAR_GONDERIM_BEKLEME_SANIYE:
+            kalan = max(1, int(TEKRAR_GONDERIM_BEKLEME_SANIYE - gecen_saniye))
+            return (
+                False,
+                f"Yeni kod istemek için lütfen {kalan} saniye bekleyiniz.",
+                None,
+            )
+
+    kod, token, son_tarih, gonderim_tarihi = _yeni_dogrulama_verisi_uret()
+    dogrulama_bilgisi_guncelle(kullanici["id"], kod, token, son_tarih, gonderim_tarihi)
+    return (
+        True,
+        "Yeni doğrulama kodu oluşturuldu.",
+        {
+            "ad": kullanici["ad"],
+            "email": kullanici["email"],
+            "kod": kod,
+            "token": token,
+        },
+    )
+
+
+def giris_kontrol(kullanici_adi, sifre):
     kullanici = kullanici_bul(kullanici_adi)
 
     if kullanici is None:
@@ -54,6 +195,13 @@ def giris_isle(kullanici_adi, sifre):
 
     if kullanici is None or not check_password_hash(kullanici["sifre"], sifre):
         return False, "Kullanıcı adı veya şifre hatalı.", None
+
+    if not kullanici["email_dogrulandi"]:
+        return (
+            False,
+            "Giriş yapmadan önce e-posta adresinizi doğrulamanız gerekiyor.",
+            kullanici,
+        )
 
     return True, f"Giriş başarılı! Hoş geldin, {kullanici['ad']}.", kullanici
 

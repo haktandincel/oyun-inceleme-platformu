@@ -2,13 +2,16 @@ import os
 import uuid
 
 import requests
+from dotenv import load_dotenv
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
 from db import (
+    email_ile_kullanici_bul,
     kullanici_bul,
     kullanici_id_ile_bul,
     kullanici_oyun_durumu_getir,
     kullanici_oyun_listesini_getir,
+    kullanici_sil,
     tablo_olustur,
     uyeleri_listele,
 )
@@ -20,15 +23,21 @@ from igdb import (
     search_games_formatted,
 )
 from logic import (
+    dogrulama_kodu_yenile,
+    email_kod_dogrula,
+    email_token_dogrula,
     giris_isle,
     kayit_isle,
     oyun_liste_isle,
     profil_guncelle_isle,
 )
+from mail_servisi import dogrulama_maili_gonder
+
+load_dotenv()
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
-app.secret_key = "oyun-platformu-gizli-anahtar"
+app.secret_key = os.getenv("SECRET_KEY", "oyun-platformu-gizli-anahtar")
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 AVATAR_KLASORU = os.path.join(app.static_folder, "uploads", "avatarlar")
 IZINLI_FOTO_UZANTILARI = {".png", ".jpg", ".jpeg", ".webp"}
@@ -128,17 +137,110 @@ def kayit():
     if request.method == "POST":
         ad = request.form.get("ad", "").strip()
         kullanici_adi = request.form.get("kullanici_adi", "").strip()
-        email = request.form.get("email", "").strip()
+        email = request.form.get("email", "").strip().lower()
         sifre = request.form.get("sifre", "")
         sifre_tekrar = request.form.get("sifre_tekrar", "")
 
         basarili, mesaj = kayit_isle(ad, kullanici_adi, email, sifre, sifre_tekrar)
 
+        if not basarili:
+            flash(mesaj, "error")
+            return render_template("kayit.html")
+
+        kullanici = email_ile_kullanici_bul(email)
+        dogrulama_linki = url_for(
+            "email_link_dogrula",
+            token=kullanici["dogrulama_token"],
+            _external=True,
+        )
+        mail_gonderildi, mail_hatasi = dogrulama_maili_gonder(
+            kullanici["email"],
+            kullanici["ad"],
+            kullanici["dogrulama_kodu"],
+            dogrulama_linki,
+        )
+
+        if not mail_gonderildi:
+            kullanici_sil(kullanici["id"])
+            flash(mail_hatasi, "error")
+            return render_template("kayit.html")
+
+        session["dogrulanacak_email"] = kullanici["email"]
+        flash(
+            "Doğrulama kodu e-posta adresinize gönderildi. Lütfen gelen kutunuzu kontrol edin.",
+            "success",
+        )
+        return redirect(url_for("email_dogrula"))
+
+    return render_template("kayit.html")
+
+
+@app.route("/email-dogrula", methods=["GET", "POST"])
+def email_dogrula():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
+    email = (
+        request.form.get("email", "").strip().lower()
+        or request.args.get("email", "").strip().lower()
+        or session.get("dogrulanacak_email", "")
+    )
+
+    if request.method == "POST":
+        kod = request.form.get("kod", "").strip()
+        basarili, mesaj = email_kod_dogrula(email, kod)
         flash(mesaj, "success" if basarili else "error")
 
         if basarili:
+            session.pop("dogrulanacak_email", None)
             return redirect(url_for("giris"))
-    return render_template("kayit.html")
+
+        if email:
+            session["dogrulanacak_email"] = email
+
+    return render_template("email_dogrula.html", email=email)
+
+
+@app.post("/email-dogrula/tekrar-gonder")
+def email_dogrula_tekrar_gonder():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
+    email = request.form.get("email", "").strip().lower() or session.get(
+        "dogrulanacak_email", ""
+    )
+    basarili, mesaj, bilgi = dogrulama_kodu_yenile(email)
+
+    if not basarili:
+        flash(mesaj, "error")
+        return redirect(url_for("email_dogrula"))
+
+    dogrulama_linki = url_for(
+        "email_link_dogrula", token=bilgi["token"], _external=True
+    )
+    mail_gonderildi, mail_hatasi = dogrulama_maili_gonder(
+        bilgi["email"], bilgi["ad"], bilgi["kod"], dogrulama_linki
+    )
+    session["dogrulanacak_email"] = bilgi["email"]
+
+    if mail_gonderildi:
+        flash("Yeni doğrulama kodu e-posta adresinize gönderildi.", "success")
+    else:
+        flash(mail_hatasi, "error")
+
+    return redirect(url_for("email_dogrula"))
+
+
+@app.get("/email-dogrula/<token>")
+def email_link_dogrula(token):
+    basarili, mesaj = email_token_dogrula(token)
+    flash(mesaj, "success" if basarili else "error")
+
+    if basarili:
+        session.pop("dogrulanacak_email", None)
+        return redirect(url_for("giris"))
+
+    return redirect(url_for("email_dogrula"))
 
 
 @app.route("/giris", methods=["GET", "POST"])
@@ -159,6 +261,10 @@ def giris():
             session["kullanici_adi"] = kullanici["kullanici_adi"]
             session["ad"] = kullanici["ad"]
             return redirect(url_for("ana_sayfa"))
+
+        if kullanici is not None and not kullanici["email_dogrulandi"]:
+            session["dogrulanacak_email"] = kullanici["email"]
+            return redirect(url_for("email_dogrula"))
 
     return render_template("giris.html")
 
