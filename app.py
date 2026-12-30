@@ -1,7 +1,17 @@
+import os
+import uuid
+
 import requests
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 
-from db import tablo_olustur
+from db import (
+    kullanici_bul,
+    kullanici_id_ile_bul,
+    kullanici_oyun_durumu_getir,
+    kullanici_oyun_listesini_getir,
+    tablo_olustur,
+    uyeleri_listele,
+)
 from igdb import (
     KATEGORILER,
     get_category_games,
@@ -9,11 +19,19 @@ from igdb import (
     oyun_detay_getir,
     search_games_formatted,
 )
-from logic import giris_isle, kayit_isle
+from logic import (
+    giris_isle,
+    kayit_isle,
+    oyun_liste_isle,
+    profil_guncelle_isle,
+)
 
 app = Flask(__name__)
 app.json.ensure_ascii = False
 app.secret_key = "oyun-platformu-gizli-anahtar"
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
+AVATAR_KLASORU = os.path.join(app.static_folder, "uploads", "avatarlar")
+IZINLI_FOTO_UZANTILARI = {".png", ".jpg", ".jpeg", ".webp"}
 
 tablo_olustur()
 
@@ -83,14 +101,20 @@ def oyun_detay(oyun_id):
         hata_mesaji = "Aradığınız oyun bulunamadı."
         durum_kodu = 404
 
+    kullanici_id = session.get("kullanici_id")
+    mevcut_liste_durumu = (
+        kullanici_oyun_durumu_getir(kullanici_id, oyun_id)
+        if kullanici_id and oyun
+        else None
+    )
+
     return (
         render_template(
             "oyun_detay.html",
             oyun=oyun,
             hata_mesaji=hata_mesaji,
-            kullanici_adi=session.get("kullanici_adi")
-            if session.get("kullanici_id")
-            else None,
+            mevcut_liste_durumu=mevcut_liste_durumu,
+            kullanici_adi=session.get("kullanici_adi") if kullanici_id else None,
         ),
         durum_kodu,
     )
@@ -113,7 +137,7 @@ def kayit():
         flash(mesaj, "success" if basarili else "error")
 
         if basarili:
-            return redirect(url_for("giris"))  # Kayıt sonrası giriş sayfasına yönlendir
+            return redirect(url_for("giris"))
     return render_template("kayit.html")
 
 
@@ -144,6 +168,145 @@ def cikis():
     session.clear()
     flash("Çıkış yapıldı.", "success")
     return redirect(url_for("giris"))
+
+
+def _profil_sayfasi_hazirla(profil_kullanici, kendi_profili):
+    tum_oyunlar = kullanici_oyun_listesini_getir(profil_kullanici["id"])
+    gruplar = {
+        "oynaniyor": [o for o in tum_oyunlar if o["durum"] == "oynaniyor"],
+        "bitirildi": [o for o in tum_oyunlar if o["durum"] == "bitirildi"],
+        "oynanacak": [o for o in tum_oyunlar if o["durum"] == "oynanacak"],
+    }
+    return render_template(
+        "profil.html",
+        profil_kullanici=profil_kullanici,
+        kendi_profili=kendi_profili,
+        tum_oyunlar=tum_oyunlar,
+        gruplar=gruplar,
+        kullanici_adi=session.get("kullanici_adi")
+        if session.get("kullanici_id")
+        else None,
+    )
+
+
+@app.post("/oyun/<int:oyun_id>/liste")
+def oyun_listeye_ekle(oyun_id):
+    kullanici_id = session.get("kullanici_id")
+    if not kullanici_id:
+        flash("Listeye oyun eklemek için giriş yapmalısınız.", "error")
+        return redirect(url_for("giris"))
+
+    durum = request.form.get("durum", "").strip()
+    oyun_adi = request.form.get("oyun_adi", "").strip()
+    kapak_url = request.form.get("kapak_url", "").strip() or None
+    yil_ham = request.form.get("yil", "").strip()
+    yil = int(yil_ham) if yil_ham.isdigit() else None
+
+    basarili, mesaj = oyun_liste_isle(
+        kullanici_id, oyun_id, oyun_adi, kapak_url, yil, durum
+    )
+    flash(mesaj, "success" if basarili else "error")
+
+    sonraki = request.form.get("sonraki", "")
+    if sonraki.startswith("/") and not sonraki.startswith("//"):
+        return redirect(sonraki)
+    return redirect(url_for("oyun_detay", oyun_id=oyun_id))
+
+
+@app.get("/profil")
+def profil():
+    kullanici_id = session.get("kullanici_id")
+    if not kullanici_id:
+        return redirect(url_for("giris"))
+
+    kullanici = kullanici_id_ile_bul(kullanici_id)
+    if kullanici is None:
+        session.clear()
+        return redirect(url_for("giris"))
+
+    return _profil_sayfasi_hazirla(kullanici, kendi_profili=True)
+
+
+@app.get("/kullanici/<kullanici_adi>")
+def kullanici_profil(kullanici_adi):
+    hedef = kullanici_bul(kullanici_adi.strip())
+    if hedef is None:
+        return (
+            render_template(
+                "profil.html",
+                profil_kullanici=None,
+                hata_mesaji="Aradığınız kullanıcı bulunamadı.",
+                kullanici_adi=session.get("kullanici_adi")
+                if session.get("kullanici_id")
+                else None,
+            ),
+            404,
+        )
+
+    kendi_mi = session.get("kullanici_id") == hedef["id"]
+    return _profil_sayfasi_hazirla(hedef, kendi_profili=kendi_mi)
+
+
+@app.post("/profil/guncelle")
+def profil_guncelle():
+    kullanici_id = session.get("kullanici_id")
+    if not kullanici_id:
+        return redirect(url_for("giris"))
+
+    kullanici = kullanici_id_ile_bul(kullanici_id)
+    if kullanici is None:
+        session.clear()
+        return redirect(url_for("giris"))
+
+    ad = request.form.get("ad", "").strip()
+    biyografi = request.form.get("biyografi", "").strip()
+    kapak_arkaplan_url = request.form.get("kapak_arkaplan_url", "").strip()
+
+    eski_foto = kullanici["profil_foto"] or ""
+    yeni_foto = eski_foto
+
+    if request.form.get("foto_kaldir") == "1":
+        yeni_foto = ""
+    else:
+        dosya = request.files.get("profil_foto")
+        if dosya and dosya.filename:
+            uzanti = os.path.splitext(dosya.filename)[1].lower()
+            if uzanti not in IZINLI_FOTO_UZANTILARI:
+                flash("Sadece PNG, JPG veya WEBP fotoğraf yükleyebilirsiniz.", "error")
+                return redirect(url_for("profil"))
+
+            os.makedirs(AVATAR_KLASORU, exist_ok=True)
+            dosya_adi = f"avatar_{kullanici_id}_{uuid.uuid4().hex[:8]}{uzanti}"
+            dosya.save(os.path.join(AVATAR_KLASORU, dosya_adi))
+            yeni_foto = f"uploads/avatarlar/{dosya_adi}"
+
+    basarili, mesaj = profil_guncelle_isle(
+        kullanici_id, ad, biyografi, yeni_foto, kapak_arkaplan_url
+    )
+    if basarili:
+        session["ad"] = ad
+        if eski_foto and eski_foto != yeni_foto:
+            eski_yol = os.path.join(app.static_folder, *eski_foto.split("/"))
+            if os.path.isfile(eski_yol):
+                os.remove(eski_yol)
+
+    flash(mesaj, "success" if basarili else "error")
+    return redirect(url_for("profil"))
+
+
+@app.get("/uyeler")
+def uyeler():
+    if not session.get("kullanici_id"):
+        return redirect(url_for("giris"))
+
+    uye_arama = request.args.get("ara", "").strip()
+    uye_listesi = uyeleri_listele(uye_arama)
+    return render_template(
+        "uyeler.html",
+        uyeler=uye_listesi,
+        uye_arama=uye_arama,
+        kullanici_adi=session.get("kullanici_adi"),
+    )
 
 
 if __name__ == "__main__":

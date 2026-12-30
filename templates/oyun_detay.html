@@ -96,6 +96,56 @@
                                 </div>
                             {% endif %}
                         </div>
+                                                <div class="liste-aksiyon-kutusu">
+                            {% if kullanici_adi %}
+                                <form action="{{ url_for('oyun_listeye_ekle', oyun_id=oyun.id) }}" method="post" class="liste-buton-formu">
+                                    <input type="hidden" name="oyun_adi" value="{{ oyun.ad }}">
+                                    <input type="hidden" name="kapak_url" value="{{ oyun.kapak_url or '' }}">
+                                    <input type="hidden" name="yil" value="{{ oyun.yil or '' }}">
+
+                                    <button
+                                        type="submit"
+                                        name="durum"
+                                        value="oynaniyor"
+                                        class="liste-durum-btn {% if mevcut_liste_durumu == 'oynaniyor' %}aktif oynaniyor{% endif %}"
+                                    >
+                                        <i class="fa-solid fa-gamepad"></i> Oynanıyor
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        name="durum"
+                                        value="bitirildi"
+                                        class="liste-durum-btn {% if mevcut_liste_durumu == 'bitirildi' %}aktif bitirildi{% endif %}"
+                                    >
+                                        <i class="fa-solid fa-circle-check"></i> Bitirildi
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        name="durum"
+                                        value="oynanacak"
+                                        class="liste-durum-btn {% if mevcut_liste_durumu == 'oynanacak' %}aktif oynanacak{% endif %}"
+                                    >
+                                        <i class="fa-solid fa-bookmark"></i> Oynanacak
+                                    </button>
+
+                                    {% if mevcut_liste_durumu %}
+                                        <button
+                                            type="submit"
+                                            name="durum"
+                                            value="kaldir"
+                                            class="liste-kaldir-btn"
+                                            title="Listemden Çıkar"
+                                        >
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    {% endif %}
+                                </form>
+                            {% else %}
+                                <a href="{{ url_for('giris') }}" class="liste-giris-uyari">
+                                    <i class="fa-solid fa-plus"></i> Oyun listene eklemek için giriş yap
+                                </a>
+                            {% endif %}
+                        </div>
 
                         <dl class="meta-grid">
                             <div class="meta-oge">

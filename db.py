@@ -19,7 +19,33 @@ def tablo_olustur():
             ad TEXT NOT NULL,
             kullanici_adi TEXT NOT NULL UNIQUE,
             email TEXT NOT NULL UNIQUE,
-            sifre TEXT NOT NULL
+            sifre TEXT NOT NULL,
+            biyografi TEXT DEFAULT '',
+            profil_foto TEXT DEFAULT '',
+            kapak_arkaplan_url TEXT DEFAULT ''
+        )
+    """)
+
+    sutunlar = [
+        satir["name"]
+        for satir in conn.execute("PRAGMA table_info(kullanicilar)").fetchall()
+    ]
+    for kolon in ("biyografi", "profil_foto", "kapak_arkaplan_url"):
+        if kolon not in sutunlar:
+            conn.execute(f"ALTER TABLE kullanicilar ADD COLUMN {kolon} TEXT DEFAULT ''")
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS oyun_listeleri (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kullanici_id INTEGER NOT NULL,
+            oyun_id INTEGER NOT NULL,
+            oyun_adi TEXT NOT NULL,
+            kapak_url TEXT,
+            yil INTEGER,
+            durum TEXT NOT NULL,
+            eklenme_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id),
+            UNIQUE (kullanici_id, oyun_id)
         )
     """)
 
@@ -62,5 +88,133 @@ def kullanici_bul(kullanici_adi):
     ).fetchone()
 
     conn.close()
-    print(f"Bulunan kullanıcı: {kullanici}")  # Debugging output
+    print(f"Bulunan kullanıcı: {kullanici}")
     return kullanici
+
+
+def kullanici_id_ile_bul(kullanici_id):
+    conn = baglanti_olustur()
+    kullanici = conn.execute(
+        "SELECT * FROM kullanicilar WHERE id = ?",
+        (kullanici_id,),
+    ).fetchone()
+    conn.close()
+    return kullanici
+
+
+def profil_bilgilerini_guncelle(
+    kullanici_id, ad, biyografi, profil_foto="", kapak_arkaplan_url=""
+):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            UPDATE kullanicilar
+            SET ad = ?, biyografi = ?, profil_foto = ?, kapak_arkaplan_url = ?
+            WHERE id = ?
+            """,
+            (ad, biyografi, profil_foto, kapak_arkaplan_url, kullanici_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def oyun_listeye_kaydet(kullanici_id, oyun_id, oyun_adi, kapak_url, yil, durum):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            INSERT INTO oyun_listeleri
+                (kullanici_id, oyun_id, oyun_adi, kapak_url, yil, durum)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(kullanici_id, oyun_id) DO UPDATE SET
+                oyun_adi = excluded.oyun_adi,
+                kapak_url = excluded.kapak_url,
+                yil = excluded.yil,
+                durum = excluded.durum,
+                eklenme_tarihi = CURRENT_TIMESTAMP
+            """,
+            (kullanici_id, oyun_id, oyun_adi, kapak_url, yil, durum),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def oyun_listeden_sil(kullanici_id, oyun_id):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            "DELETE FROM oyun_listeleri WHERE kullanici_id = ? AND oyun_id = ?",
+            (kullanici_id, oyun_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def kullanici_oyun_durumu_getir(kullanici_id, oyun_id):
+    conn = baglanti_olustur()
+    kayit = conn.execute(
+        "SELECT durum FROM oyun_listeleri WHERE kullanici_id = ? AND oyun_id = ?",
+        (kullanici_id, oyun_id),
+    ).fetchone()
+    conn.close()
+    return kayit["durum"] if kayit else None
+
+
+def kullanici_oyun_listesini_getir(kullanici_id):
+    conn = baglanti_olustur()
+    kayitlar = conn.execute(
+        """
+        SELECT oyun_id, oyun_adi, kapak_url, yil, durum, eklenme_tarihi
+        FROM oyun_listeleri
+        WHERE kullanici_id = ?
+        ORDER BY eklenme_tarihi DESC
+        """,
+        (kullanici_id,),
+    ).fetchall()
+    conn.close()
+    return kayitlar
+
+
+def uyeleri_listele(arama=""):
+    conn = baglanti_olustur()
+    if arama:
+        desen = f"%{arama}%"
+        uyeler = conn.execute(
+            """
+                SELECT
+                k.id,
+                k.ad,
+                k.kullanici_adi,
+                k.biyografi,
+                k.profil_foto,
+                COUNT(l.id) AS oyun_sayisi
+            FROM kullanicilar k
+            LEFT JOIN oyun_listeleri l ON l.kullanici_id = k.id
+            WHERE k.kullanici_adi LIKE ? OR k.ad LIKE ?
+            GROUP BY k.id
+            ORDER BY oyun_sayisi DESC, k.id DESC
+            """,
+            (desen, desen),
+        ).fetchall()
+    else:
+        uyeler = conn.execute(
+            """
+            SELECT
+                k.id,
+                k.ad,
+                k.kullanici_adi,
+                k.biyografi,
+                k.profil_foto,
+                COUNT(l.id) AS oyun_sayisi
+            FROM kullanicilar k
+            LEFT JOIN oyun_listeleri l ON l.kullanici_id = k.id
+            GROUP BY k.id
+            ORDER BY oyun_sayisi DESC, k.id DESC
+            """
+        ).fetchall()
+    conn.close()
+    return uyeler

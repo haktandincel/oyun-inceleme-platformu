@@ -107,3 +107,85 @@ def test_cikis_oturumu_temizler_ve_girise_yonlendirir():
     tekrar_ana = client.get("/", follow_redirects=False)
     assert tekrar_ana.status_code == 302
     assert "/giris" in tekrar_ana.headers["Location"]
+
+
+def test_profil_giris_gerektirir():
+    client = app.test_client()
+    yanit = client.get("/profil", follow_redirects=False)
+    assert yanit.status_code == 302
+    assert "/giris" in yanit.headers["Location"]
+
+
+def test_profil_guncelleme_ve_oyun_listesi(monkeypatch, tmp_path):
+    from db import kullanici_bul, tablo_olustur
+    from logic import kayit_isle
+
+    monkeypatch.setattr("db.DB_YOLU", str(tmp_path / "test_profil.db"))
+    tablo_olustur()
+    kayit_isle("Haktan Dinçel", "haktan", "haktan@ornek.com", "sifre1234", "sifre1234")
+    kullanici = kullanici_bul("haktan")
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["kullanici_id"] = kullanici["id"]
+        sess["kullanici_adi"] = kullanici["kullanici_adi"]
+        sess["ad"] = kullanici["ad"]
+
+    client.post(
+        "/profil/guncelle",
+        data={
+            "ad": "Mehmet Haktan",
+            "biyografi": "RPG sever.",
+        },
+    )
+    client.post(
+        "/oyun/1942/liste",
+        data={
+            "durum": "bitirildi",
+            "oyun_adi": "The Witcher 3",
+            "yil": "2015",
+        },
+    )
+
+    profil_yanit = client.get("/profil")
+    govde = profil_yanit.get_data(as_text=True)
+    assert profil_yanit.status_code == 200
+    assert "Mehmet Haktan" in govde
+    assert "RPG sever." in govde
+    assert "The Witcher 3" in govde
+
+    acik_profil = client.get("/kullanici/haktan")
+    assert acik_profil.status_code == 200
+    assert "The Witcher 3" in acik_profil.get_data(as_text=True)
+
+
+def test_olmayan_kullanici_profili_404_doner(monkeypatch, tmp_path):
+    from db import tablo_olustur
+
+    monkeypatch.setattr("db.DB_YOLU", str(tmp_path / "test_404.db"))
+    tablo_olustur()
+
+    client = app.test_client()
+    yanit = client.get("/kullanici/olmayan_uye")
+    assert yanit.status_code == 404
+
+
+def test_uyeler_sayfasi_listeler(monkeypatch, tmp_path):
+    from db import kullanici_bul, tablo_olustur
+    from logic import kayit_isle
+
+    monkeypatch.setattr("db.DB_YOLU", str(tmp_path / "test_uyeler.db"))
+    tablo_olustur()
+    kayit_isle(
+        "Mehmet Karaman", "Hawkaye", "hawkaye@ornek.com", "sifre1234", "sifre1234"
+    )
+    kullanici = kullanici_bul("Hawkaye")
+
+    client = app.test_client()
+    with client.session_transaction() as sess:
+        sess["kullanici_id"] = kullanici["id"]
+        sess["kullanici_adi"] = kullanici["kullanici_adi"]
+
+    yanit = client.get("/uyeler")
+    assert yanit.status_code == 200
+    assert "@Hawkaye" in yanit.get_data(as_text=True)

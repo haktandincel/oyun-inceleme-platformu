@@ -16,6 +16,7 @@
     <header class="navbar">
         <div class="container navbar-ic">
             <a href="{{ url_for('ana_sayfa') }}" class="nav-link ana-link">Ana Sayfa</a>
+                        <a href="{{ url_for('uyeler') }}" class="nav-link">Üyeler</a>
 
             <form action="{{ url_for('ana_sayfa') }}" method="get" class="arama-formu" role="search">
                 <input
@@ -30,7 +31,7 @@
 
             <nav class="nav-linkler" aria-label="Ana Menü">
                 {% if kullanici_adi|default(None) %}
-                    <span class="kullanici-rozet">@{{ kullanici_adi }}</span>
+                    <a href="{{ url_for('profil') }}" class="kullanici-rozet" title="Profilime Git">@{{ kullanici_adi }}</a>
                     <a href="{{ url_for('cikis') }}" class="nav-link cikis-link">Çıkış Yap</a>
                 {% else %}
                     <a href="/giris" class="nav-link">Giriş Yap</a>
