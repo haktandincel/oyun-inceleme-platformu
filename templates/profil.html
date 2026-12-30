@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if profil_kullanici %}
+        {{ profil_kullanici.ad }} (@{{ profil_kullanici.kullanici_adi }}) — Oyun İnceleme Platformu
+    {% else %}
+        Kullanıcı Bulunamadı — Oyun İnceleme Platformu
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container icerik-sarici">
+    {% if not profil_kullanici %}
+        <div class="bos-durum">
+            <p>{{ hata_mesaji or "Kullanıcı bulunamadı." }}</p>
+            <a href="{{ url_for('ana_sayfa') }}" class="btn-ikincil">← Ana Sayfaya Dön</a>
+        </div>
+    {% else %}
+               <section class="profil-ust-kart {% if profil_kullanici.kapak_arkaplan_url %}arkaplanli{% endif %}">
+            {% if profil_kullanici.kapak_arkaplan_url %}
+                <div
+                    class="profil-ust-arkaplan"
+                    style="background-image: url('{{ profil_kullanici.kapak_arkaplan_url }}');"
+                    aria-hidden="true"
+                ></div>
+                <div class="profil-ust-karartma" aria-hidden="true"></div>
+            {% endif %}
+
+            <div class="profil-ust-icerik">
+                <div class="profil-kimlik">
+                    <div class="profil-avatar" aria-hidden="true">
+                        {% if profil_kullanici.profil_foto %}
+                            <img
+                                src="{{ url_for('static', filename=profil_kullanici.profil_foto) }}"
+                                alt="{{ profil_kullanici.ad }}"
+                            >
+                        {% else %}
+                            {{ profil_kullanici.ad[0]|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="profil-metin">
+                        <div class="profil-isim-satir">
+                            <h1>{{ profil_kullanici.ad }}</h1>
+                            <span class="kullanici-rozet">@{{ profil_kullanici.kullanici_adi }}</span>
+                        </div>
+                        {% if profil_kullanici.biyografi %}
+                            <p class="profil-biyografi">{{ profil_kullanici.biyografi }}</p>
+                        {% elif kendi_profili %}
+                            <p class="profil-biyografi soluk">Henüz bir hakkımda yazısı eklemedin. "Profili Düzenle" sekmesinden ekleyebilirsin.</p>
+                        {% else %}
+                            <p class="profil-biyografi soluk">Bu kullanıcı henüz hakkımda yazısı eklememiş.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="profil-istatistikler">
+                    <div class="istatistik-kutu">
+                        <span class="istatistik-sayi">{{ tum_oyunlar|length }}</span>
+                        <span class="istatistik-etiket">Toplam</span>
+                    </div>
+                    <div class="istatistik-kutu bitirildi">
+                        <span class="istatistik-sayi">{{ gruplar.bitirildi|length }}</span>
+                        <span class="istatistik-etiket">Bitirildi</span>
+                    </div>
+                    <div class="istatistik-kutu oynaniyor">
+                        <span class="istatistik-sayi">{{ gruplar.oynaniyor|length }}</span>
+                        <span class="istatistik-etiket">Oynanıyor</span>
+                    </div>
+                    <div class="istatistik-kutu oynanacak">
+                        <span class="istatistik-sayi">{{ gruplar.oynanacak|length }}</span>
+                        <span class="istatistik-etiket">Oynanacak</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="profil-sekmeler" role="tablist">
+            <button type="button" class="profil-sekme aktif" data-hedef="hepsi">
+                Tümü ({{ tum_oyunlar|length }})
+            </button>
+            <button type="button" class="profil-sekme" data-hedef="oynaniyor">
+                Oynanıyor ({{ gruplar.oynaniyor|length }})
+            </button>
+            <button type="button" class="profil-sekme" data-hedef="bitirildi">
+                Bitirildi ({{ gruplar.bitirildi|length }})
+            </button>
+            <button type="button" class="profil-sekme" data-hedef="oynanacak">
+                Oynanacak ({{ gruplar.oynanacak|length }})
+            </button>
+            {% if kendi_profili %}
+                <button type="button" class="profil-sekme ayarlar-sekme" data-hedef="ayarlar">
+                    <i class="fa-solid fa-pen"></i> Profili Düzenle
+                </button>
+            {% endif %}
+        </div>
+
+        <section id="liste-paneli">
+            {% if tum_oyunlar %}
+                <div class="oyun-grid" id="profil-oyun-grid">
+                    {% for kayit in tum_oyunlar %}
+                        <article class="oyun-kart profil-oyun-kart" data-durum="{{ kayit.durum }}">
+                            <a href="{{ url_for('oyun_detay', oyun_id=kayit.oyun_id) }}" class="oyun-kart-link">
+                                <div class="kapak-cerceve">
+                                    {% if kayit.kapak_url %}
+                                        <img src="{{ kayit.kapak_url }}" alt="{{ kayit.oyun_adi }} kapağı" loading="lazy">
+                                    {% else %}
+                                        <div class="kapak-yok">
+                                            <span>{{ kayit.oyun_adi }}</span>
+                                        </div>
+                                    {% endif %}
+                                    <span class="durum-etiketi {{ kayit.durum }}">
+                                        {% if kayit.durum == "bitirildi" %}
+                                            Bitirildi
+                                        {% elif kayit.durum == "oynaniyor" %}
+                                            Oynanıyor
+                                        {% else %}
+                                            Oynanacak
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="kart-bilgi">
+                                    <h3 class="kart-baslik" title="{{ kayit.oyun_adi }}">{{ kayit.oyun_adi }}</h3>
+                                    <div class="kart-alt">
+                                        <span>{{ kayit.yil or "—" }}</span>
+                                    </div>
+                                </div>
+                            </a>
+
+                            {% if kendi_profili %}
+                                <form action="{{ url_for('oyun_listeye_ekle', oyun_id=kayit.oyun_id) }}" method="post" class="kart-sil-form">
+                                    <input type="hidden" name="durum" value="kaldir">
+                                    <input type="hidden" name="sonraki" value="{{ url_for('profil') }}">
+                                    <button type="submit" class="kart-sil-btn" title="Listeden Çıkar" aria-label="{{ kayit.oyun_adi }} oyununu listeden çıkar">
+                                        ×
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+                <div class="bos-durum" id="filtre-bos-uyari" hidden>
+                    <p>Bu listede henüz oyun yok.</p>
+                </div>
+            {% else %}
+                <div class="bos-durum">
+                    <p>Henüz listeye eklenmiş bir oyun bulunmuyor.</p>
+                    {% if kendi_profili %}
+                        <a href="{{ url_for('ana_sayfa') }}" class="btn-ikincil">Oyunları Keşfet</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+
+                {% if kendi_profili %}
+            <section id="ayarlar-paneli" class="profil-ayarlar-sarici" hidden>
+                <form
+                    action="{{ url_for('profil_guncelle') }}"
+                    method="post"
+                    enctype="multipart/form-data"
+                    class="profil-form-kart"
+                >
+                    <h2>Profil Bilgilerini Düzenle</h2>
+
+                    <label class="profil-alan">
+                        <span>Profil Fotoğrafı (PNG, JPG, WEBP — en fazla 4 MB)</span>
+                        <input type="file" name="profil_foto" accept=".png,.jpg,.jpeg,.webp">
+                    </label>
+
+                    {% if profil_kullanici.profil_foto %}
+                        <label class="foto-kaldir-secenek">
+                            <input type="checkbox" name="foto_kaldir" value="1">
+                            <span>Mevcut profil fotoğrafını kaldır</span>
+                        </label>
+                    {% endif %}
+
+                    <label class="profil-alan">
+                        <span>Ad Soyad</span>
+                        <input type="text" name="ad" value="{{ profil_kullanici.ad }}" required>
+                    </label>
+
+                    <label class="profil-alan">
+                        <span>Kullanıcı Adı</span>
+                        <input type="text" value="@{{ profil_kullanici.kullanici_adi }}" disabled>
+                    </label>
+
+                    <label class="profil-alan">
+                        <span>Hakkımda (en fazla 300 karakter)</span>
+                        <textarea name="biyografi" rows="4" maxlength="300" placeholder="Favori oyun türlerin, oynadığın platformlar...">{{ profil_kullanici.biyografi or '' }}</textarea>
+                    </label>
+
+                    <div class="profil-alan">
+                        <span>Profil Arka Plan Kapak Resmi (Listendeki oyunlardan seç)</span>
+                        <div class="kapak-secici-grid">
+                            <label class="kapak-secenek">
+                                <input
+                                    type="radio"
+                                    name="kapak_arkaplan_url"
+                                    value=""
+                                    {% if not profil_kullanici.kapak_arkaplan_url %}checked{% endif %}
+                                >
+                                <div class="kapak-secenek-kutu bos-kapak">
+                                    <i class="fa-solid fa-ban"></i>
+                                    <span>Arka Plan Yok</span>
+                                </div>
+                            </label>
+
+                            {% for kayit in tum_oyunlar %}
+                                {% if kayit.kapak_url %}
+                                    <label class="kapak-secenek">
+                                        <input
+                                            type="radio"
+                                            name="kapak_arkaplan_url"
+                                            value="{{ kayit.kapak_url }}"
+                                            {% if profil_kullanici.kapak_arkaplan_url == kayit.kapak_url %}checked{% endif %}
+                                        >
+                                        <div class="kapak-secenek-kutu">
+                                            <img src="{{ kayit.kapak_url }}" alt="{{ kayit.oyun_adi }}" loading="lazy">
+                                            <span class="kapak-secenek-ad">{{ kayit.oyun_adi }}</span>
+                                        </div>
+                                    </label>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="profil-kaydet-btn">Bilgileri Kaydet</button>
+                </form>
+            </section>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sekmeler = document.querySelectorAll(".profil-sekme");
+const listePaneli = document.getElementById("liste-paneli");
+const ayarlarPaneli = document.getElementById("ayarlar-paneli");
+const kartlar = document.querySelectorAll(".profil-oyun-kart");
+const filtreBosUyari = document.getElementById("filtre-bos-uyari");
+
+sekmeler.forEach((sekme) => {
+    sekme.addEventListener("click", () => {
+        sekmeler.forEach((s) => s.classList.remove("aktif"));
+        sekme.classList.add("aktif");
+        const hedef = sekme.dataset.hedef;
+
+        if (hedef === "ayarlar") {
+            if (listePaneli) listePaneli.hidden = true;
+            if (ayarlarPaneli) ayarlarPaneli.hidden = false;
+            return;
+        }
+
+        if (listePaneli) listePaneli.hidden = false;
+        if (ayarlarPaneli) ayarlarPaneli.hidden = true;
+
+        let gorunen = 0;
+        kartlar.forEach((kart) => {
+            const eslesti = hedef === "hepsi" || kart.dataset.durum === hedef;
+            kart.hidden = !eslesti;
+            if (eslesti) gorunen += 1;
+        });
+
+        if (filtreBosUyari) {
+            filtreBosUyari.hidden = gorunen > 0;
+        }
+    });
+});
+</script>
+{% endblock %}

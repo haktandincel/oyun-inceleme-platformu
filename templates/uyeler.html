@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Üyeler — Oyun İnceleme Platformu{% endblock %}
+
+{% block content %}
+<div class="container icerik-sarici">
+    <div class="bolum-baslik uyeler-baslik">
+        <div>
+            <h2>Oyuncular &amp; Üyeler</h2>
+            <p class="bolum-alt">Bir üyenin profiline tıklayarak oyun listelerini inceleyebilirsin.</p>
+        </div>
+
+        <form action="{{ url_for('uyeler') }}" method="get" class="uye-arama-formu">
+            <input
+                type="search"
+                name="ara"
+                value="{{ uye_arama }}"
+                placeholder="Üye veya @kullanıcı adı ara..."
+                aria-label="Üye ara"
+            >
+            <button type="submit">Ara</button>
+        </form>
+    </div>
+
+    {% if uyeler %}
+        <div class="uyeler-grid">
+            {% for uye in uyeler %}
+                <a href="{{ url_for('kullanici_profil', kullanici_adi=uye.kullanici_adi) }}" class="uye-kart">
+                                        <div class="uye-avatar" aria-hidden="true">
+                        {% if uye.profil_foto %}
+                            <img src="{{ url_for('static', filename=uye.profil_foto) }}" alt="{{ uye.ad }}">
+                        {% else %}
+                            {{ uye.ad[0]|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="uye-bilgi">
+                        <h3>{{ uye.ad }}</h3>
+                        <span class="uye-kullanici-adi">@{{ uye.kullanici_adi }}</span>
+                        <p class="uye-biyo">
+                            {{ uye.biyografi if uye.biyografi else "Henüz hakkımda yazısı yok." }}
+                        </p>
+                        <span class="uye-oyun-sayisi">
+                            <i class="fa-solid fa-gamepad"></i> {{ uye.oyun_sayisi }} oyun
+                        </span>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="bos-durum">
+            <p>"{{ uye_arama }}" ile eşleşen üye bulunamadı.</p>
+            <a href="{{ url_for('uyeler') }}" class="btn-ikincil">Tüm Üyeleri Gör</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
