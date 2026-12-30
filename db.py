@@ -22,7 +22,12 @@ def tablo_olustur():
             sifre TEXT NOT NULL,
             biyografi TEXT DEFAULT '',
             profil_foto TEXT DEFAULT '',
-            kapak_arkaplan_url TEXT DEFAULT ''
+            kapak_arkaplan_url TEXT DEFAULT '',
+            email_dogrulandi INTEGER NOT NULL DEFAULT 1,
+            dogrulama_kodu TEXT DEFAULT '',
+            dogrulama_token TEXT DEFAULT '',
+            dogrulama_son_tarih TEXT DEFAULT '',
+            dogrulama_gonderim_tarihi TEXT DEFAULT ''
         )
     """)
 
@@ -30,9 +35,19 @@ def tablo_olustur():
         satir["name"]
         for satir in conn.execute("PRAGMA table_info(kullanicilar)").fetchall()
     ]
-    for kolon in ("biyografi", "profil_foto", "kapak_arkaplan_url"):
+    ek_kolonlar = [
+        ("biyografi", "TEXT DEFAULT ''"),
+        ("profil_foto", "TEXT DEFAULT ''"),
+        ("kapak_arkaplan_url", "TEXT DEFAULT ''"),
+        ("email_dogrulandi", "INTEGER NOT NULL DEFAULT 1"),
+        ("dogrulama_kodu", "TEXT DEFAULT ''"),
+        ("dogrulama_token", "TEXT DEFAULT ''"),
+        ("dogrulama_son_tarih", "TEXT DEFAULT ''"),
+        ("dogrulama_gonderim_tarihi", "TEXT DEFAULT ''"),
+    ]
+    for kolon, tanim in ek_kolonlar:
         if kolon not in sutunlar:
-            conn.execute(f"ALTER TABLE kullanicilar ADD COLUMN {kolon} TEXT DEFAULT ''")
+            conn.execute(f"ALTER TABLE kullanicilar ADD COLUMN {kolon} {tanim}")
 
     conn.execute("""
         CREATE TABLE IF NOT EXISTS oyun_listeleri (
@@ -53,17 +68,46 @@ def tablo_olustur():
     conn.close()
 
 
-def kullanici_ekle(ad, kullanici_adi, email, sifre):
+def kullanici_ekle(
+    ad,
+    kullanici_adi,
+    email,
+    sifre,
+    email_dogrulandi=0,
+    dogrulama_kodu="",
+    dogrulama_token="",
+    dogrulama_son_tarih="",
+    dogrulama_gonderim_tarihi="",
+):
     conn = baglanti_olustur()
 
     try:
         conn.execute(
             """
-            INSERT INTO kullanicilar
-            (ad, kullanici_adi, email, sifre)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO kullanicilar (
+                ad,
+                kullanici_adi,
+                email,
+                sifre,
+                email_dogrulandi,
+                dogrulama_kodu,
+                dogrulama_token,
+                dogrulama_son_tarih,
+                dogrulama_gonderim_tarihi
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-            (ad, kullanici_adi, email, sifre),
+            (
+                ad,
+                kullanici_adi,
+                email,
+                sifre,
+                email_dogrulandi,
+                dogrulama_kodu,
+                dogrulama_token,
+                dogrulama_son_tarih,
+                dogrulama_gonderim_tarihi,
+            ),
         )
 
         conn.commit()
@@ -72,6 +116,91 @@ def kullanici_ekle(ad, kullanici_adi, email, sifre):
     except sqlite3.IntegrityError:
         return False
 
+    finally:
+        conn.close()
+
+
+def email_ile_kullanici_bul(email):
+    conn = baglanti_olustur()
+    kullanici = conn.execute(
+        """
+        SELECT * FROM kullanicilar
+        WHERE LOWER(email) = LOWER(?)
+        """,
+        (email,),
+    ).fetchone()
+    conn.close()
+    return kullanici
+
+
+def dogrulama_token_ile_kullanici_bul(token):
+    conn = baglanti_olustur()
+    kullanici = conn.execute(
+        """
+        SELECT * FROM kullanicilar
+        WHERE dogrulama_token = ? AND dogrulama_token != ''
+        """,
+        (token,),
+    ).fetchone()
+    conn.close()
+    return kullanici
+
+
+def dogrulama_bilgisi_guncelle(
+    kullanici_id,
+    dogrulama_kodu,
+    dogrulama_token,
+    dogrulama_son_tarih,
+    dogrulama_gonderim_tarihi,
+):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            UPDATE kullanicilar
+            SET dogrulama_kodu = ?,
+                dogrulama_token = ?,
+                dogrulama_son_tarih = ?,
+                dogrulama_gonderim_tarihi = ?
+            WHERE id = ?
+            """,
+            (
+                dogrulama_kodu,
+                dogrulama_token,
+                dogrulama_son_tarih,
+                dogrulama_gonderim_tarihi,
+                kullanici_id,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def kullanici_email_dogrula(kullanici_id):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            UPDATE kullanicilar
+            SET email_dogrulandi = 1,
+                dogrulama_kodu = '',
+                dogrulama_token = '',
+                dogrulama_son_tarih = ''
+            WHERE id = ?
+            """,
+            (kullanici_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def kullanici_sil(kullanici_id):
+    conn = baglanti_olustur()
+    try:
+        conn.execute("DELETE FROM kullanicilar WHERE id = ?", (kullanici_id,))
+        conn.commit()
     finally:
         conn.close()
 

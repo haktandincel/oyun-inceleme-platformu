@@ -80,6 +80,7 @@
                         autocomplete="email"
                         required
                     >
+                    <small class="alan-ipucu">Kayıt sonrası bu adrese 6 haneli doğrulama kodu gönderilecektir.</small>
                 </div>
 
                 <div class="alan-grubu">
@@ -128,6 +129,10 @@
             <div class="kart-alt">
                 <span>Zaten hesabın var mı?</span>
                 <a href="{{ url_for('giris') }}">Giriş Yap →</a>
+            </div>
+            <div class="kart-alt-ikincil">
+                <span>Doğrulama kodun mu var?</span>
+                <a href="{{ url_for('email_dogrula') }}">E-postanı Doğrula</a>
             </div>
         </div>
     </main>
