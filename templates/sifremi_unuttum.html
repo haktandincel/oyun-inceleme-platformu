@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Şifremi Unuttum</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='giris.css') }}">
+</head>
+<body>
+    {% include "_auth_arkaplan.html" %}
+
+    <!-- Üst menü -->
+    <header class="ust-bar">
+        <div class="ust-bar-icerik">
+            <a href="{{ url_for('ana_sayfa') }}" class="nav-link">Ana Sayfa</a>
+
+            <div class="nav-sag">
+                <a href="{{ url_for('giris') }}" class="nav-link">Giriş Yap</a>
+                <a href="{{ url_for('kayit') }}" class="nav-kayit-btn">Kayıt Ol</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Şifremi unuttum kartı -->
+    <main class="sayfa-ortasi">
+        <div class="giris-karti">
+            <div class="kart-baslik">
+                <h1>Şifremi Unuttum</h1>
+                <p>Hesabına kayıtlı e-posta adresini gir. Sana 6 haneli sıfırlama kodu ve tek tıkla sıfırlama bağlantısı gönderelim.</p>
+            </div>
+
+            {% with mesajlar = get_flashed_messages(with_categories=true) %}
+                {% if mesajlar %}
+                    {% for kategori, mesaj in mesajlar %}
+                        <div class="mesaj {{ kategori }}">
+                            {{ mesaj }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('sifremi_unuttum') }}" class="giris-formu">
+                <div class="alan-grubu">
+                    <label for="email">E-posta Adresi</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Kayıtlı e-posta adresin"
+                        value="{{ email }}"
+                        autocomplete="email"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="giris-butonu">Sıfırlama Kodu Gönder</button>
+            </form>
+
+            <div class="kart-alt">
+                <span>Şifreni hatırladın mı?</span>
+                <a href="{{ url_for('giris') }}">Giriş Yap →</a>
+            </div>
+            <div class="kart-alt-ikincil">
+                <span>Zaten sıfırlama kodun var mı?</span>
+                <a href="{{ url_for('sifre_sifirla') }}">Kodu Gir</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
