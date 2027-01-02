@@ -32,13 +32,14 @@ from logic import (
     profil_guncelle_isle,
     sifre_sifirla_kod_ile,
     sifre_sifirla_token_ile,
-    sifre_sifirlama_token_gecerli_mi,
     sifre_sifirlama_talebi_olustur,
+    sifre_sifirlama_token_gecerli_mi,
 )
 from mail_servisi import (
     dogrulama_maili_gonder,
     sifre_sifirlama_maili_gonder,
 )
+
 load_dotenv()
 
 app = Flask(__name__)
