@@ -30,8 +30,15 @@ from logic import (
     kayit_isle,
     oyun_liste_isle,
     profil_guncelle_isle,
+    sifre_sifirla_kod_ile,
+    sifre_sifirla_token_ile,
+    sifre_sifirlama_talebi_olustur,
+    sifre_sifirlama_token_gecerli_mi,
 )
-from mail_servisi import dogrulama_maili_gonder
+from mail_servisi import (
+    dogrulama_maili_gonder,
+    sifre_sifirlama_maili_gonder,
+)
 
 load_dotenv()
 
@@ -398,6 +405,104 @@ def profil_guncelle():
 
     flash(mesaj, "success" if basarili else "error")
     return redirect(url_for("profil"))
+
+
+@app.route("/sifremi-unuttum", methods=["GET", "POST"])
+def sifremi_unuttum():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        basarili, mesaj, bilgi = sifre_sifirlama_talebi_olustur(email)
+
+        if not basarili:
+            flash(mesaj, "error")
+            return render_template("sifremi_unuttum.html", email=email)
+
+        if bilgi is not None:
+            sifirlama_linki = url_for(
+                "sifre_sifirla_token",
+                token=bilgi["token"],
+                _external=True,
+            )
+            mail_gonderildi, mail_hatasi = sifre_sifirlama_maili_gonder(
+                bilgi["email"],
+                bilgi["ad"],
+                bilgi["kod"],
+                sifirlama_linki,
+            )
+            if not mail_gonderildi:
+                flash(mail_hatasi, "error")
+                return render_template("sifremi_unuttum.html", email=email)
+
+        session["sifirlama_email"] = email
+        flash(mesaj, "success")
+        return redirect(url_for("sifre_sifirla"))
+
+    email = request.args.get("email", "").strip().lower() or session.get(
+        "sifirlama_email", ""
+    )
+    return render_template("sifremi_unuttum.html", email=email)
+
+
+@app.route("/sifre-sifirla", methods=["GET", "POST"])
+def sifre_sifirla():
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
+    email = (
+        request.form.get("email", "").strip().lower()
+        or request.args.get("email", "").strip().lower()
+        or session.get("sifirlama_email", "")
+    )
+
+    if request.method == "POST":
+        kod = request.form.get("kod", "").strip()
+        yeni_sifre = request.form.get("yeni_sifre", "")
+        yeni_sifre_tekrar = request.form.get("yeni_sifre_tekrar", "")
+
+        basarili, mesaj = sifre_sifirla_kod_ile(
+            email, kod, yeni_sifre, yeni_sifre_tekrar
+        )
+        flash(mesaj, "success" if basarili else "error")
+
+        if basarili:
+            session.pop("sifirlama_email", None)
+            return redirect(url_for("giris"))
+
+        if email:
+            session["sifirlama_email"] = email
+
+    return render_template("sifre_sifirla.html", email=email, token=None)
+
+
+@app.route("/sifre-sifirla/<token>", methods=["GET", "POST"])
+def sifre_sifirla_token(token):
+    if session.get("kullanici_id"):
+        return redirect(url_for("ana_sayfa"))
+
+    if request.method == "GET":
+        gecerli, hata_mesaji, _ = sifre_sifirlama_token_gecerli_mi(token)
+        if not gecerli:
+            flash(hata_mesaji, "error")
+            return redirect(url_for("sifremi_unuttum"))
+        return render_template("sifre_sifirla.html", email="", token=token)
+
+    yeni_sifre = request.form.get("yeni_sifre", "")
+    yeni_sifre_tekrar = request.form.get("yeni_sifre_tekrar", "")
+    basarili, mesaj = sifre_sifirla_token_ile(token, yeni_sifre, yeni_sifre_tekrar)
+    flash(mesaj, "success" if basarili else "error")
+
+    if basarili:
+        session.pop("sifirlama_email", None)
+        return redirect(url_for("giris"))
+
+    gecerli, _, _ = sifre_sifirlama_token_gecerli_mi(token)
+    if not gecerli:
+        return redirect(url_for("sifremi_unuttum"))
+
+    return render_template("sifre_sifirla.html", email="", token=token)
 
 
 @app.get("/uyeler")

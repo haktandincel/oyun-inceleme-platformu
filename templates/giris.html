@@ -56,7 +56,10 @@
                 </div>
 
                 <div class="alan-grubu">
-                    <label for="sifre">Şifre</label>
+                    <div class="alan-etiket-satir">
+                        <label for="sifre">Şifre</label>
+                        <a href="{{ url_for('sifremi_unuttum') }}" class="etiket-link">Şifremi Unuttum?</a>
+                    </div>
                     <div class="sifre-sarici">
                         <input
                             type="password"

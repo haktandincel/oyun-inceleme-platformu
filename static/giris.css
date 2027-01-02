@@ -243,6 +243,30 @@ body {
     margin-bottom: 7px;
 }
 
+.alan-etiket-satir {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 7px;
+}
+
+.alan-etiket-satir label {
+    margin-bottom: 0;
+}
+
+.etiket-link {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #4ea1ff;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.etiket-link:hover {
+    color: #79b8ff;
+    text-decoration: underline;
+}
+
 .alan-grubu input {
     width: 100%;
     padding: 12px 14px;

@@ -11,9 +11,12 @@ from db import (
     kullanici_bul,
     kullanici_ekle,
     kullanici_email_dogrula,
+    kullanici_sifre_guncelle,
     oyun_listeden_sil,
     oyun_listeye_kaydet,
     profil_bilgilerini_guncelle,
+    sifre_sifirlama_bilgisi_guncelle,
+    sifre_sifirlama_token_ile_kullanici_bul,
 )
 
 EMAIL_DESENI = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -176,6 +179,135 @@ def dogrulama_kodu_yenile(email):
             "token": token,
         },
     )
+
+
+def sifre_sifirlama_talebi_olustur(email):
+    email = email.strip().lower()
+    if not email:
+        return False, "Lütfen e-posta adresinizi giriniz.", None
+
+    if not EMAIL_DESENI.match(email):
+        return False, "Geçersiz e-posta adresi.", None
+
+    genel_mesaj = (
+        "Eğer bu e-posta adresi sistemde kayıtlıysa şifre sıfırlama kodu "
+        "ve bağlantısı gönderildi."
+    )
+
+    kullanici = email_ile_kullanici_bul(email)
+    if kullanici is None:
+        return True, genel_mesaj, None
+
+    son_gonderim = _tarih_cozumle(kullanici["sifre_sifirlama_gonderim_tarihi"])
+    if son_gonderim is not None:
+        gecen_saniye = (datetime.now(UTC) - son_gonderim).total_seconds()
+        if gecen_saniye < TEKRAR_GONDERIM_BEKLEME_SANIYE:
+            kalan = max(1, int(TEKRAR_GONDERIM_BEKLEME_SANIYE - gecen_saniye))
+            return (
+                False,
+                f"Yeni sıfırlama kodu istemek için lütfen {kalan} saniye bekleyiniz.",
+                None,
+            )
+
+    kod, token, son_tarih, gonderim_tarihi = _yeni_dogrulama_verisi_uret()
+    sifre_sifirlama_bilgisi_guncelle(
+        kullanici["id"], kod, token, son_tarih, gonderim_tarihi
+    )
+    return (
+        True,
+        genel_mesaj,
+        {
+            "ad": kullanici["ad"],
+            "email": kullanici["email"],
+            "kod": kod,
+            "token": token,
+        },
+    )
+
+
+def sifre_sifirlama_token_gecerli_mi(token):
+    token = token.strip()
+    if not token:
+        return False, "Şifre sıfırlama bağlantısı geçersiz.", None
+
+    kullanici = sifre_sifirlama_token_ile_kullanici_bul(token)
+    if kullanici is None:
+        return (
+            False,
+            "Şifre sıfırlama bağlantısı geçersiz veya daha önce kullanılmış.",
+            None,
+        )
+
+    son_tarih = _tarih_cozumle(kullanici["sifre_sifirlama_son_tarih"])
+    if son_tarih is None or datetime.now(UTC) > son_tarih:
+        return (
+            False,
+            "Şifre sıfırlama bağlantısının süresi dolmuş. Lütfen yeni talep oluşturun.",
+            None,
+        )
+
+    return True, None, kullanici
+
+
+def _yeni_sifre_kontrol(yeni_sifre, yeni_sifre_tekrar):
+    if not all([yeni_sifre, yeni_sifre_tekrar]):
+        return False, "Lütfen yeni şifre alanlarını doldurunuz."
+
+    if yeni_sifre != yeni_sifre_tekrar:
+        return False, "Şifreler eşleşmiyor."
+
+    if len(yeni_sifre) < 8:
+        return False, "Şifre en az 8 karakter olmalıdır."
+
+    return True, None
+
+
+def sifre_sifirla_kod_ile(email, kod, yeni_sifre, yeni_sifre_tekrar):
+    email = email.strip().lower()
+    kod = kod.strip()
+
+    if not email or not kod:
+        return False, "Lütfen e-posta adresinizi ve 6 haneli sıfırlama kodunu giriniz."
+
+    if len(kod) != 6 or not kod.isdigit():
+        return False, "Sıfırlama kodu 6 haneli bir sayı olmalıdır."
+
+    sifre_ok, sifre_hata = _yeni_sifre_kontrol(yeni_sifre, yeni_sifre_tekrar)
+    if not sifre_ok:
+        return False, sifre_hata
+
+    kullanici = email_ile_kullanici_bul(email)
+    if kullanici is None:
+        return False, "Sıfırlama kodu geçersiz veya süresi dolmuş."
+
+    son_tarih = _tarih_cozumle(kullanici["sifre_sifirlama_son_tarih"])
+    if son_tarih is None or datetime.now(UTC) > son_tarih:
+        return (
+            False,
+            "Sıfırlama kodunun süresi dolmuş. Lütfen yeni sıfırlama kodu isteyiniz.",
+        )
+
+    kayitli_kod = kullanici["sifre_sifirlama_kodu"] or ""
+    if not kayitli_kod or not secrets.compare_digest(kayitli_kod, kod):
+        return False, "Sıfırlama kodu hatalı. Lütfen kontrol edip tekrar deneyiniz."
+
+    yeni_sifre_hash = generate_password_hash(yeni_sifre)
+    kullanici_sifre_guncelle(kullanici["id"], yeni_sifre_hash)
+    return True, "Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz."
+
+
+def sifre_sifirla_token_ile(token, yeni_sifre, yeni_sifre_tekrar):
+    sifre_ok, sifre_hata = _yeni_sifre_kontrol(yeni_sifre, yeni_sifre_tekrar)
+    if not sifre_ok:
+        return False, sifre_hata
+
+    gecerli, hata_mesaji, kullanici = sifre_sifirlama_token_gecerli_mi(token)
+    if not gecerli:
+        return False, hata_mesaji
+
+    yeni_sifre_hash = generate_password_hash(yeni_sifre)
+    kullanici_sifre_guncelle(kullanici["id"], yeni_sifre_hash)
+    return True, "Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz."
 
 
 def giris_kontrol(kullanici_adi, sifre):
