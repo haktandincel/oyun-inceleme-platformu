@@ -27,7 +27,11 @@ def tablo_olustur():
             dogrulama_kodu TEXT DEFAULT '',
             dogrulama_token TEXT DEFAULT '',
             dogrulama_son_tarih TEXT DEFAULT '',
-            dogrulama_gonderim_tarihi TEXT DEFAULT ''
+            dogrulama_gonderim_tarihi TEXT DEFAULT '',
+            sifre_sifirlama_kodu TEXT DEFAULT '',
+            sifre_sifirlama_token TEXT DEFAULT '',
+            sifre_sifirlama_son_tarih TEXT DEFAULT '',
+            sifre_sifirlama_gonderim_tarihi TEXT DEFAULT ''
         )
     """)
 
@@ -44,6 +48,10 @@ def tablo_olustur():
         ("dogrulama_token", "TEXT DEFAULT ''"),
         ("dogrulama_son_tarih", "TEXT DEFAULT ''"),
         ("dogrulama_gonderim_tarihi", "TEXT DEFAULT ''"),
+        ("sifre_sifirlama_kodu", "TEXT DEFAULT ''"),
+        ("sifre_sifirlama_token", "TEXT DEFAULT ''"),
+        ("sifre_sifirlama_son_tarih", "TEXT DEFAULT ''"),
+        ("sifre_sifirlama_gonderim_tarihi", "TEXT DEFAULT ''"),
     ]
     for kolon, tanim in ek_kolonlar:
         if kolon not in sutunlar:
@@ -200,6 +208,71 @@ def kullanici_sil(kullanici_id):
     conn = baglanti_olustur()
     try:
         conn.execute("DELETE FROM kullanicilar WHERE id = ?", (kullanici_id,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def sifre_sifirlama_bilgisi_guncelle(
+    kullanici_id,
+    sifirlama_kodu,
+    sifirlama_token,
+    sifirlama_son_tarih,
+    sifirlama_gonderim_tarihi,
+):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            UPDATE kullanicilar
+            SET sifre_sifirlama_kodu = ?,
+                sifre_sifirlama_token = ?,
+                sifre_sifirlama_son_tarih = ?,
+                sifre_sifirlama_gonderim_tarihi = ?
+            WHERE id = ?
+            """,
+            (
+                sifirlama_kodu,
+                sifirlama_token,
+                sifirlama_son_tarih,
+                sifirlama_gonderim_tarihi,
+                kullanici_id,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def sifre_sifirlama_token_ile_kullanici_bul(token):
+    conn = baglanti_olustur()
+    kullanici = conn.execute(
+        """
+        SELECT * FROM kullanicilar
+        WHERE sifre_sifirlama_token = ? AND sifre_sifirlama_token != ''
+        """,
+        (token,),
+    ).fetchone()
+    conn.close()
+    return kullanici
+
+
+def kullanici_sifre_guncelle(kullanici_id, yeni_sifre_hash):
+    conn = baglanti_olustur()
+    try:
+        conn.execute(
+            """
+            UPDATE kullanicilar
+            SET sifre = ?,
+                email_dogrulandi = 1,
+                sifre_sifirlama_kodu = '',
+                sifre_sifirlama_token = '',
+                sifre_sifirlama_son_tarih = '',
+                sifre_sifirlama_gonderim_tarihi = ''
+            WHERE id = ?
+            """,
+            (yeni_sifre_hash, kullanici_id),
+        )
         conn.commit()
     finally:
         conn.close()
